@@ -188,8 +188,8 @@ importers:
   .:
     dependencies:
       '@angular/compiler-cli':
-        specifier: 22.3.0-rc.0
-        version: 22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(typescript@6.0.3)
+        specifier: 22.4.0-next.0
+        version: 22.4.0-next.0(@angular/compiler@22.4.0-next.0)(typescript@6.0.3)
       typescript:
         specifier: 6.0.3
         version: 6.0.3
@@ -312,41 +312,41 @@ importers:
   apps/code-of-conduct:
     dependencies:
       '@angular/animations':
-        specifier: 22.3.0-rc.0
-        version: 22.3.0-rc.0(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3))
-      '@angular/cdk':
         specifier: 22.4.0-next.0
-        version: 22.4.0-next.0(1814b6ae37d593a1cd260cecf0f13ccf)
+        version: 22.4.0-next.0(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3))
+      '@angular/cdk':
+        specifier: 22.4.0-next.1
+        version: 22.4.0-next.1(f75f80db52d91528c8e681e809981a66)
       '@angular/common':
-        specifier: 22.3.0-rc.0
-        version: 22.3.0-rc.0(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2)
+        specifier: 22.4.0-next.0
+        version: 22.4.0-next.0(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2)
       '@angular/compiler':
-        specifier: 22.3.0-rc.0
-        version: 22.3.0-rc.0
+        specifier: 22.4.0-next.0
+        version: 22.4.0-next.0
       '@angular/core':
-        specifier: 22.3.0-rc.0
-        version: 22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3)
+        specifier: 22.4.0-next.0
+        version: 22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3)
       '@angular/fire':
         specifier: 22.0.0-rc.1
-        version: 22.0.0-rc.1(442a1050811ec03ec76cc7321e819e7f)
+        version: 22.0.0-rc.1(c6ad26513b8a7fa3c86df022ef2aed1d)
       '@angular/forms':
-        specifier: 22.3.0-rc.0
-        version: 22.3.0-rc.0(@angular/common@22.3.0-rc.0(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2))(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3))(@angular/platform-browser@22.3.0-rc.0(@angular/animations@22.3.0-rc.0(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3)))(@angular/common@22.3.0-rc.0(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2))(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3)))(rxjs@7.8.2)
-      '@angular/material':
         specifier: 22.4.0-next.0
-        version: 22.4.0-next.0(bc003c514bb6858fb4e10ef7925b3b8a)
+        version: 22.4.0-next.0(@angular/common@22.4.0-next.0(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2))(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3))(@angular/platform-browser@22.4.0-next.0(@angular/animations@22.4.0-next.0(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3)))(@angular/common@22.4.0-next.0(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2))(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3)))(rxjs@7.8.2)
+      '@angular/material':
+        specifier: 22.4.0-next.1
+        version: 22.4.0-next.1(1e737bf540867e6f17d61ad961117370)
       '@angular/platform-browser':
-        specifier: 22.3.0-rc.0
-        version: 22.3.0-rc.0(@angular/animations@22.3.0-rc.0(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3)))(@angular/common@22.3.0-rc.0(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2))(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3))
+        specifier: 22.4.0-next.0
+        version: 22.4.0-next.0(@angular/animations@22.4.0-next.0(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3)))(@angular/common@22.4.0-next.0(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2))(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3))
       '@angular/router':
-        specifier: 22.3.0-rc.0
-        version: 22.3.0-rc.0(@angular/common@22.3.0-rc.0(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2))(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3))(@angular/platform-browser@22.3.0-rc.0(@angular/animations@22.3.0-rc.0(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3)))(@angular/common@22.3.0-rc.0(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2))(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3)))(rxjs@7.8.2)
+        specifier: 22.4.0-next.0
+        version: 22.4.0-next.0(@angular/common@22.4.0-next.0(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2))(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3))(@angular/platform-browser@22.4.0-next.0(@angular/animations@22.4.0-next.0(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3)))(@angular/common@22.4.0-next.0(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2))(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3)))(rxjs@7.8.2)
       '@octokit/rest':
         specifier: ''
         version: 22.0.1
       firebase:
         specifier: 13.4.0
-        version: 13.4.0(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3))(@angular/router@22.3.0-rc.0(@angular/common@22.3.0-rc.0(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2))(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3))(@angular/platform-browser@22.3.0-rc.0(@angular/animations@22.3.0-rc.0(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3)))(@angular/common@22.3.0-rc.0(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2))(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3)))(rxjs@7.8.2))(supports-color@11.0.0)
+        version: 13.4.0(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3))(@angular/router@22.4.0-next.0(@angular/common@22.4.0-next.0(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2))(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3))(@angular/platform-browser@22.4.0-next.0(@angular/animations@22.4.0-next.0(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3)))(@angular/common@22.4.0-next.0(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2))(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3)))(rxjs@7.8.2))(supports-color@11.0.0)
       rxjs:
         specifier: 7.8.2
         version: 7.8.2
@@ -456,14 +456,14 @@ importers:
   bazel/spec-bundling/test:
     dependencies:
       '@angular/compiler':
-        specifier: 22.3.0-rc.0
-        version: 22.3.0-rc.0
+        specifier: 22.4.0-next.0
+        version: 22.4.0-next.0
       '@angular/core':
-        specifier: 22.3.0-rc.0
-        version: 22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3)
+        specifier: 22.4.0-next.0
+        version: 22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3)
       '@angular/platform-browser':
-        specifier: 22.3.0-rc.0
-        version: 22.3.0-rc.0(@angular/animations@22.3.0-rc.0(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3)))(@angular/common@22.3.0-rc.0(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2))(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3))
+        specifier: 22.4.0-next.0
+        version: 22.4.0-next.0(@angular/animations@22.4.0-next.0(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3)))(@angular/common@22.4.0-next.0(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2))(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3))
       '@types/jasmine':
         specifier: 6.0.0
         version: 6.0.0
@@ -790,7 +790,7 @@ importers:
         version: 3.3.3
       firebase:
         specifier: 13.4.0
-        version: 13.4.0(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3))(@angular/router@22.3.0-rc.0(@angular/common@22.3.0-rc.0(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2))(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3))(@angular/platform-browser@22.3.0-rc.0(@angular/animations@22.3.0-rc.0(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3)))(@angular/common@22.3.0-rc.0(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2))(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3)))(rxjs@7.8.2))(supports-color@11.0.0)
+        version: 13.4.0(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3))(@angular/router@22.4.0-next.0(@angular/common@22.4.0-next.0(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2))(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3))(@angular/platform-browser@22.4.0-next.0(@angular/animations@22.4.0-next.0(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3)))(@angular/common@22.4.0-next.0(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2))(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3)))(rxjs@7.8.2))(supports-color@11.0.0)
       folder-hash:
         specifier: 4.1.4
         version: 4.1.4(supports-color@11.0.0)
@@ -880,15 +880,15 @@ packages:
       chokidar:
         optional: true
 
-  '@angular/animations@22.3.0-rc.0':
-    resolution: {integrity: sha512-goIB1JVRVV1jHIt8lZOtFBxN8mj7ya6V6vF/qcjD7M3TezBVQM92Ht2UkwqlZJWjlFEAQBkKPTixh7/5EJQqFA==}
+  '@angular/animations@22.4.0-next.0':
+    resolution: {integrity: sha512-W1lzNll2JTngtxtQBEzxmYC42do/DmRxk5tFF6WGFsKipOPIBkYHHCDb+XPFqTWCj+9NQ8IG051/X2CwbnIw/w==}
     engines: {node: ^22.22.3 || ^24.15.0 || >=26.0.0}
     deprecated: '@angular/animations is deprecated. Use `animate.enter` and `animate.leave` instead. For more information see: https://v22.angular.dev/guide/animations.'
     peerDependencies:
-      '@angular/core': 22.3.0-rc.0
+      '@angular/core': 22.4.0-next.0
 
-  '@angular/cdk@22.4.0-next.0':
-    resolution: {integrity: sha512-ITJzJ2NoxLa2b66GtZ+9NlSz2ZU5YLendUV25qL1m/Cu+Yvnj9ovXWavxBld01j/ZRYcU4I6Pa5kgH7eDugKuQ==}
+  '@angular/cdk@22.4.0-next.1':
+    resolution: {integrity: sha512-IFiDWhFvYv+rGXXgIyR6AdR0r32QUTC8faGSSILZ1KCut+WDfGFc8RjZ2jGMtUxxVqM/QWUHvUbIQMNp7owrLw==}
     peerDependencies:
       '@angular/common': ^22.0.0-0 || ^22.1.0-0 || ^22.2.0-0 || ^22.3.0-0 || ^23.0.0-0
       '@angular/core': ^22.0.0-0 || ^22.1.0-0 || ^22.2.0-0 || ^22.3.0-0 || ^23.0.0-0
@@ -896,33 +896,33 @@ packages:
       '@angular/platform-browser': ^22.0.0-0 || ^22.1.0-0 || ^22.2.0-0 || ^22.3.0-0 || ^23.0.0-0
       rxjs: ^6.5.3 || ^7.4.0
 
-  '@angular/common@22.3.0-rc.0':
-    resolution: {integrity: sha512-vDlYwfZRv05yrTw2eNO0XIv8NDToOVbWUHBlN90+Ceu29Veha1Mxv6V6KEa51a258b+F3ZHON3DRyk5Th93QWg==}
+  '@angular/common@22.4.0-next.0':
+    resolution: {integrity: sha512-622QM7I//GJtKPPe8pzH0Zf0Q7iqWZBkIJTf3txmWEEsKeeR3UM4lrvM56zyVLfDcOhPcgvIUS5/rBukBrqehw==}
     engines: {node: ^22.22.3 || ^24.15.0 || >=26.0.0}
     peerDependencies:
-      '@angular/core': 22.3.0-rc.0
+      '@angular/core': 22.4.0-next.0
       rxjs: ^6.5.3 || ^7.4.0
 
-  '@angular/compiler-cli@22.3.0-rc.0':
-    resolution: {integrity: sha512-CzpZ24MjUpIsspdkmSMJtlRchiUok7PDPZoIJRu2Btc2QFvnGw1Regqg5FtXmFuBPGcAm61hah6xSqlZyQT5Tw==}
+  '@angular/compiler-cli@22.4.0-next.0':
+    resolution: {integrity: sha512-JGfFrvTHODDZlHpwCFH/xXqqDgLF98ngtlflskv545azWY3S7F8iCQ7iShtpTboUviPu+ZGr8taEUteHEpN1bA==}
     engines: {node: ^22.22.3 || ^24.15.0 || >=26.0.0}
     hasBin: true
     peerDependencies:
-      '@angular/compiler': 22.3.0-rc.0
+      '@angular/compiler': 22.4.0-next.0
       typescript: '>=6.0 <6.1'
     peerDependenciesMeta:
       typescript:
         optional: true
 
-  '@angular/compiler@22.3.0-rc.0':
-    resolution: {integrity: sha512-5Smkq4uotNzCqDIelPeOxrTudhn8MYHTKxNetRGLZGl8o/fZ1SZhST3bfZVa8j15RJ21yVkWKw8axiTtOX62Ow==}
+  '@angular/compiler@22.4.0-next.0':
+    resolution: {integrity: sha512-fW0cwCCheuhKkCfFcfOBjLjDMIBs8aGl/w25TSxZlu1xhDkPGMxFrPVvpNbRl7xdvbvmenwXGYcBmaOqr4pWDg==}
     engines: {node: ^22.22.3 || ^24.15.0 || >=26.0.0}
 
-  '@angular/core@22.3.0-rc.0':
-    resolution: {integrity: sha512-OW2cGoag4z8Tjz16dFB/SFh/2Sj1D0k5Ya7H/48J5qXH8NlgyiXyd76+Ufgwmd6UZZ43cpqYFQc2mJKkU63FmQ==}
+  '@angular/core@22.4.0-next.0':
+    resolution: {integrity: sha512-5JeMzr9vQM8qcVAnqcGJti3TbdJNJRLVChGe6BO3WbD6HUxWTlEYs5FfQNjCcSv9PmY5OHjQ4f3V29daFcI8Kw==}
     engines: {node: ^22.22.3 || ^24.15.0 || >=26.0.0}
     peerDependencies:
-      '@angular/compiler': 22.3.0-rc.0
+      '@angular/compiler': 22.4.0-next.0
       rxjs: ^6.5.3 || ^7.4.0
       zone.js: ~0.15.0 || ~0.16.0
     peerDependenciesMeta:
@@ -947,43 +947,43 @@ packages:
       typescript:
         optional: true
 
-  '@angular/forms@22.3.0-rc.0':
-    resolution: {integrity: sha512-2J9fb+kMwNk/jgVlipQQ+uzjlf5JUQUrJ6GsS1Pl5hUWPGfOWJGhvqldlt11YDb7Y67w4494X+QS8X22PVnnQg==}
+  '@angular/forms@22.4.0-next.0':
+    resolution: {integrity: sha512-kFdjkBK6BFYQkEtLCKSyjwsTyGwB2+grHDtzYwvMKzhFHG4CX/e1qR1qlLE8qCJCQT0inWnTTZ+A5pB2g2txSQ==}
     engines: {node: ^22.22.3 || ^24.15.0 || >=26.0.0}
     peerDependencies:
-      '@angular/common': 22.3.0-rc.0
-      '@angular/core': 22.3.0-rc.0
-      '@angular/platform-browser': 22.3.0-rc.0
+      '@angular/common': 22.4.0-next.0
+      '@angular/core': 22.4.0-next.0
+      '@angular/platform-browser': 22.4.0-next.0
       rxjs: ^6.5.3 || ^7.4.0
 
-  '@angular/material@22.4.0-next.0':
-    resolution: {integrity: sha512-AYce+RGcHpDYhKWGsVb8gcM01VvTBeMAX8KEoT7tBPvlHeyAna9CRtNTNDWBFXHFYiJGqjT+Hsb7QW7UvVKnDA==}
+  '@angular/material@22.4.0-next.1':
+    resolution: {integrity: sha512-RJZan3ef5A59AZ+iEsjv6t7CREFlSlA4F503nCjgevLd2/9Be59enmNKXRNWdm78B9Qqq4PoI4PjeFKAS4l9AA==}
     peerDependencies:
-      '@angular/cdk': 22.4.0-next.0
+      '@angular/cdk': 22.4.0-next.1
       '@angular/common': ^22.0.0-0 || ^22.1.0-0 || ^22.2.0-0 || ^22.3.0-0 || ^23.0.0-0
       '@angular/core': ^22.0.0-0 || ^22.1.0-0 || ^22.2.0-0 || ^22.3.0-0 || ^23.0.0-0
       '@angular/forms': ^22.0.0-0 || ^22.1.0-0 || ^22.2.0-0 || ^22.3.0-0 || ^23.0.0-0
       '@angular/platform-browser': ^22.0.0-0 || ^22.1.0-0 || ^22.2.0-0 || ^22.3.0-0 || ^23.0.0-0
       rxjs: ^6.5.3 || ^7.4.0
 
-  '@angular/platform-browser@22.3.0-rc.0':
-    resolution: {integrity: sha512-WKdVt19N3Akatok4rMA64DJnTXr60Tv4CVgpq+e1VNdFOOfhiAxte6IzsHU4RbL/Nj44oaJx981M8C5FKlAY7w==}
+  '@angular/platform-browser@22.4.0-next.0':
+    resolution: {integrity: sha512-l+MpIwuYR1QctnJoJjg93yt00HPa+pFXQmIQvZUD3vC6lYDNzCx2LGlzRxsEbtV/or/RTG5/4MSgrKmILhx8Gg==}
     engines: {node: ^22.22.3 || ^24.15.0 || >=26.0.0}
     peerDependencies:
-      '@angular/animations': 22.3.0-rc.0
-      '@angular/common': 22.3.0-rc.0
-      '@angular/core': 22.3.0-rc.0
+      '@angular/animations': 22.4.0-next.0
+      '@angular/common': 22.4.0-next.0
+      '@angular/core': 22.4.0-next.0
     peerDependenciesMeta:
       '@angular/animations':
         optional: true
 
-  '@angular/router@22.3.0-rc.0':
-    resolution: {integrity: sha512-MJyb3i3HORe1Jan4b3GBd9WaO33hN9qiqD5GcScjDTXBPwqZiZZ9rM60hAyO/VbyxtbVB0ScQ7RrSZ9STzTo7w==}
+  '@angular/router@22.4.0-next.0':
+    resolution: {integrity: sha512-czFvNttb3h2C+UafjXAR1blDuQMNeHEDsRpOrxHRjESEnvtzLMulhdirhLsLgBnKE2zvwxNNAc8IiWh5GjEfWA==}
     engines: {node: ^22.22.3 || ^24.15.0 || >=26.0.0}
     peerDependencies:
-      '@angular/common': 22.3.0-rc.0
-      '@angular/core': 22.3.0-rc.0
-      '@angular/platform-browser': 22.3.0-rc.0
+      '@angular/common': 22.4.0-next.0
+      '@angular/core': 22.4.0-next.0
+      '@angular/platform-browser': 22.4.0-next.0
       rxjs: ^6.5.3 || ^7.4.0
 
   '@apidevtools/json-schema-ref-parser@9.1.2':
@@ -1091,8 +1091,8 @@ packages:
     resolution: {integrity: sha512-XvUnYY6D/bJMB88821n7HFmiwFS6feV7vZLxxudRgWnnwAGtOnDa7C+6svNciIN+BAZDY6WEdIeKHaEW9c0LPg==}
     engines: {node: ^22.18.0 || >=24.11.0}
 
-  '@babel/core@8.1.0':
-    resolution: {integrity: sha512-3jqm7xh3kJCmIeOK8sk6/EvOWdSzvOqvjt0tJEDOHHmzWjcQSvIh2/tq1I9RA741tl0QZdMzPJWCulWE+Dy5ww==}
+  '@babel/core@8.1.2':
+    resolution: {integrity: sha512-xqDajHAAOjklW5UtWzFd9vSmlQ16+emgGi0HsyDQFGRQWZ/GjuwCoYGC3PnHxspmOR+HJBzDIOkMxNq/VvC98w==}
     engines: {node: ^22.18.0 || >=24.11.0}
 
   '@babel/generator@8.1.3':
@@ -6266,31 +6266,31 @@ snapshots:
     optionalDependencies:
       chokidar: 6.0.0
 
-  '@angular/animations@22.3.0-rc.0(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3))':
+  '@angular/animations@22.4.0-next.0(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3))':
     dependencies:
-      '@angular/core': 22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3)
+      '@angular/core': 22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3)
       tslib: 2.9.1
 
-  '@angular/cdk@22.4.0-next.0(1814b6ae37d593a1cd260cecf0f13ccf)':
+  '@angular/cdk@22.4.0-next.1(f75f80db52d91528c8e681e809981a66)':
     dependencies:
-      '@angular/common': 22.3.0-rc.0(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2)
-      '@angular/core': 22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3)
-      '@angular/forms': 22.3.0-rc.0(@angular/common@22.3.0-rc.0(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2))(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3))(@angular/platform-browser@22.3.0-rc.0(@angular/animations@22.3.0-rc.0(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3)))(@angular/common@22.3.0-rc.0(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2))(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3)))(rxjs@7.8.2)
-      '@angular/platform-browser': 22.3.0-rc.0(@angular/animations@22.3.0-rc.0(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3)))(@angular/common@22.3.0-rc.0(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2))(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3))
+      '@angular/common': 22.4.0-next.0(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2)
+      '@angular/core': 22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3)
+      '@angular/forms': 22.4.0-next.0(@angular/common@22.4.0-next.0(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2))(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3))(@angular/platform-browser@22.4.0-next.0(@angular/animations@22.4.0-next.0(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3)))(@angular/common@22.4.0-next.0(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2))(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3)))(rxjs@7.8.2)
+      '@angular/platform-browser': 22.4.0-next.0(@angular/animations@22.4.0-next.0(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3)))(@angular/common@22.4.0-next.0(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2))(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3))
       parse5: 8.1.1
       rxjs: 7.8.2
       tslib: 2.9.1
 
-  '@angular/common@22.3.0-rc.0(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2)':
+  '@angular/common@22.4.0-next.0(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2)':
     dependencies:
-      '@angular/core': 22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3)
+      '@angular/core': 22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3)
       rxjs: 7.8.2
       tslib: 2.9.1
 
-  '@angular/compiler-cli@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(typescript@6.0.3)':
+  '@angular/compiler-cli@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(typescript@6.0.3)':
     dependencies:
-      '@angular/compiler': 22.3.0-rc.0
-      '@babel/core': 8.1.0
+      '@angular/compiler': 22.4.0-next.0
+      '@babel/core': 8.1.2
       '@jridgewell/sourcemap-codec': 1.6.0
       chokidar: 6.0.0
       convert-source-map: 1.9.0
@@ -6301,26 +6301,26 @@ snapshots:
     optionalDependencies:
       typescript: 6.0.3
 
-  '@angular/compiler@22.3.0-rc.0':
+  '@angular/compiler@22.4.0-next.0':
     dependencies:
       tslib: 2.9.1
 
-  '@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3)':
+  '@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3)':
     dependencies:
       rxjs: 7.8.2
       tslib: 2.9.1
     optionalDependencies:
-      '@angular/compiler': 22.3.0-rc.0
+      '@angular/compiler': 22.4.0-next.0
       zone.js: 0.16.3
 
-  '@angular/fire@22.0.0-rc.1(442a1050811ec03ec76cc7321e819e7f)':
+  '@angular/fire@22.0.0-rc.1(c6ad26513b8a7fa3c86df022ef2aed1d)':
     dependencies:
       '@angular-devkit/architect': 0.2203.0(chokidar@6.0.0)
-      '@angular/common': 22.3.0-rc.0(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2)
-      '@angular/core': 22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3)
-      '@angular/platform-browser': 22.3.0-rc.0(@angular/animations@22.3.0-rc.0(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3)))(@angular/common@22.3.0-rc.0(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2))(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3))
-      firebase: 13.4.0(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3))(@angular/router@22.3.0-rc.0(@angular/common@22.3.0-rc.0(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2))(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3))(@angular/platform-browser@22.3.0-rc.0(@angular/animations@22.3.0-rc.0(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3)))(@angular/common@22.3.0-rc.0(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2))(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3)))(rxjs@7.8.2))(supports-color@11.0.0)
-      rxfire: 6.3.0(firebase@13.4.0(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3))(@angular/router@22.3.0-rc.0(@angular/common@22.3.0-rc.0(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2))(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3))(@angular/platform-browser@22.3.0-rc.0(@angular/animations@22.3.0-rc.0(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3)))(@angular/common@22.3.0-rc.0(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2))(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3)))(rxjs@7.8.2))(supports-color@11.0.0))(rxjs@7.8.2)
+      '@angular/common': 22.4.0-next.0(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2)
+      '@angular/core': 22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3)
+      '@angular/platform-browser': 22.4.0-next.0(@angular/animations@22.4.0-next.0(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3)))(@angular/common@22.4.0-next.0(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2))(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3))
+      firebase: 13.4.0(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3))(@angular/router@22.4.0-next.0(@angular/common@22.4.0-next.0(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2))(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3))(@angular/platform-browser@22.4.0-next.0(@angular/animations@22.4.0-next.0(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3)))(@angular/common@22.4.0-next.0(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2))(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3)))(rxjs@7.8.2))(supports-color@11.0.0)
+      rxfire: 6.3.0(firebase@13.4.0(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3))(@angular/router@22.4.0-next.0(@angular/common@22.4.0-next.0(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2))(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3))(@angular/platform-browser@22.4.0-next.0(@angular/animations@22.4.0-next.0(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3)))(@angular/common@22.4.0-next.0(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2))(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3)))(rxjs@7.8.2))(supports-color@11.0.0))(rxjs@7.8.2)
       rxjs: 7.8.2
       tslib: 2.9.1
     optionalDependencies:
@@ -6329,39 +6329,39 @@ snapshots:
     transitivePeerDependencies:
       - chokidar
 
-  '@angular/forms@22.3.0-rc.0(@angular/common@22.3.0-rc.0(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2))(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3))(@angular/platform-browser@22.3.0-rc.0(@angular/animations@22.3.0-rc.0(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3)))(@angular/common@22.3.0-rc.0(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2))(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3)))(rxjs@7.8.2)':
+  '@angular/forms@22.4.0-next.0(@angular/common@22.4.0-next.0(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2))(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3))(@angular/platform-browser@22.4.0-next.0(@angular/animations@22.4.0-next.0(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3)))(@angular/common@22.4.0-next.0(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2))(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3)))(rxjs@7.8.2)':
     dependencies:
-      '@angular/common': 22.3.0-rc.0(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2)
-      '@angular/core': 22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3)
-      '@angular/platform-browser': 22.3.0-rc.0(@angular/animations@22.3.0-rc.0(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3)))(@angular/common@22.3.0-rc.0(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2))(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3))
+      '@angular/common': 22.4.0-next.0(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2)
+      '@angular/core': 22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3)
+      '@angular/platform-browser': 22.4.0-next.0(@angular/animations@22.4.0-next.0(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3)))(@angular/common@22.4.0-next.0(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2))(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3))
       '@standard-schema/spec': 1.1.0
       rxjs: 7.8.2
       tslib: 2.9.1
       zod: 4.6.7
 
-  '@angular/material@22.4.0-next.0(bc003c514bb6858fb4e10ef7925b3b8a)':
+  '@angular/material@22.4.0-next.1(1e737bf540867e6f17d61ad961117370)':
     dependencies:
-      '@angular/cdk': 22.4.0-next.0(1814b6ae37d593a1cd260cecf0f13ccf)
-      '@angular/common': 22.3.0-rc.0(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2)
-      '@angular/core': 22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3)
-      '@angular/forms': 22.3.0-rc.0(@angular/common@22.3.0-rc.0(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2))(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3))(@angular/platform-browser@22.3.0-rc.0(@angular/animations@22.3.0-rc.0(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3)))(@angular/common@22.3.0-rc.0(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2))(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3)))(rxjs@7.8.2)
-      '@angular/platform-browser': 22.3.0-rc.0(@angular/animations@22.3.0-rc.0(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3)))(@angular/common@22.3.0-rc.0(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2))(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3))
+      '@angular/cdk': 22.4.0-next.1(f75f80db52d91528c8e681e809981a66)
+      '@angular/common': 22.4.0-next.0(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2)
+      '@angular/core': 22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3)
+      '@angular/forms': 22.4.0-next.0(@angular/common@22.4.0-next.0(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2))(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3))(@angular/platform-browser@22.4.0-next.0(@angular/animations@22.4.0-next.0(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3)))(@angular/common@22.4.0-next.0(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2))(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3)))(rxjs@7.8.2)
+      '@angular/platform-browser': 22.4.0-next.0(@angular/animations@22.4.0-next.0(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3)))(@angular/common@22.4.0-next.0(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2))(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3))
       rxjs: 7.8.2
       tslib: 2.9.1
 
-  '@angular/platform-browser@22.3.0-rc.0(@angular/animations@22.3.0-rc.0(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3)))(@angular/common@22.3.0-rc.0(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2))(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3))':
+  '@angular/platform-browser@22.4.0-next.0(@angular/animations@22.4.0-next.0(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3)))(@angular/common@22.4.0-next.0(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2))(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3))':
     dependencies:
-      '@angular/common': 22.3.0-rc.0(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2)
-      '@angular/core': 22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3)
+      '@angular/common': 22.4.0-next.0(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2)
+      '@angular/core': 22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3)
       tslib: 2.9.1
     optionalDependencies:
-      '@angular/animations': 22.3.0-rc.0(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3))
+      '@angular/animations': 22.4.0-next.0(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3))
 
-  '@angular/router@22.3.0-rc.0(@angular/common@22.3.0-rc.0(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2))(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3))(@angular/platform-browser@22.3.0-rc.0(@angular/animations@22.3.0-rc.0(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3)))(@angular/common@22.3.0-rc.0(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2))(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3)))(rxjs@7.8.2)':
+  '@angular/router@22.4.0-next.0(@angular/common@22.4.0-next.0(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2))(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3))(@angular/platform-browser@22.4.0-next.0(@angular/animations@22.4.0-next.0(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3)))(@angular/common@22.4.0-next.0(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2))(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3)))(rxjs@7.8.2)':
     dependencies:
-      '@angular/common': 22.3.0-rc.0(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2)
-      '@angular/core': 22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3)
-      '@angular/platform-browser': 22.3.0-rc.0(@angular/animations@22.3.0-rc.0(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3)))(@angular/common@22.3.0-rc.0(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2))(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3))
+      '@angular/common': 22.4.0-next.0(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2)
+      '@angular/core': 22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3)
+      '@angular/platform-browser': 22.4.0-next.0(@angular/animations@22.4.0-next.0(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3)))(@angular/common@22.4.0-next.0(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2))(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3))
       rxjs: 7.8.2
       tslib: 2.9.1
 
@@ -6498,7 +6498,7 @@ snapshots:
 
   '@babel/compat-data@8.1.2': {}
 
-  '@babel/core@8.1.0':
+  '@babel/core@8.1.2':
     dependencies:
       '@babel/code-frame': 8.0.6
       '@babel/generator': 8.1.3
@@ -6810,7 +6810,7 @@ snapshots:
       '@firebase/util': 1.15.3
       tslib: 2.9.1
 
-  '@firebase/crashlytics@0.2.0(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3))(@angular/router@22.3.0-rc.0(@angular/common@22.3.0-rc.0(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2))(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3))(@angular/platform-browser@22.3.0-rc.0(@angular/animations@22.3.0-rc.0(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3)))(@angular/common@22.3.0-rc.0(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2))(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3)))(rxjs@7.8.2))(@firebase/app-types@0.9.6)(@firebase/app@0.16.7)(supports-color@11.0.0)':
+  '@firebase/crashlytics@0.2.0(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3))(@angular/router@22.4.0-next.0(@angular/common@22.4.0-next.0(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2))(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3))(@angular/platform-browser@22.4.0-next.0(@angular/animations@22.4.0-next.0(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3)))(@angular/common@22.4.0-next.0(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2))(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3)))(rxjs@7.8.2))(@firebase/app-types@0.9.6)(@firebase/app@0.16.7)(supports-color@11.0.0)':
     dependencies:
       '@firebase/app': 0.16.7
       '@firebase/app-types': 0.9.6
@@ -6834,8 +6834,8 @@ snapshots:
       '@opentelemetry/semantic-conventions': 1.45.0
       tslib: 2.9.1
     optionalDependencies:
-      '@angular/core': 22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3)
-      '@angular/router': 22.3.0-rc.0(@angular/common@22.3.0-rc.0(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2))(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3))(@angular/platform-browser@22.3.0-rc.0(@angular/animations@22.3.0-rc.0(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3)))(@angular/common@22.3.0-rc.0(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2))(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3)))(rxjs@7.8.2)
+      '@angular/core': 22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3)
+      '@angular/router': 22.4.0-next.0(@angular/common@22.4.0-next.0(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2))(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3))(@angular/platform-browser@22.4.0-next.0(@angular/animations@22.4.0-next.0(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3)))(@angular/common@22.4.0-next.0(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2))(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3)))(rxjs@7.8.2)
     transitivePeerDependencies:
       - supports-color
 
@@ -9848,7 +9848,7 @@ snapshots:
       - supports-color
       - utf-8-validate
 
-  firebase@13.4.0(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3))(@angular/router@22.3.0-rc.0(@angular/common@22.3.0-rc.0(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2))(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3))(@angular/platform-browser@22.3.0-rc.0(@angular/animations@22.3.0-rc.0(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3)))(@angular/common@22.3.0-rc.0(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2))(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3)))(rxjs@7.8.2))(supports-color@11.0.0):
+  firebase@13.4.0(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3))(@angular/router@22.4.0-next.0(@angular/common@22.4.0-next.0(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2))(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3))(@angular/platform-browser@22.4.0-next.0(@angular/animations@22.4.0-next.0(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3)))(@angular/common@22.4.0-next.0(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2))(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3)))(rxjs@7.8.2))(supports-color@11.0.0):
     dependencies:
       '@firebase/ai': 3.1.0(@firebase/app-types@0.9.6)(@firebase/app@0.16.7)
       '@firebase/analytics': 0.10.26(@firebase/app@0.16.7)
@@ -9860,7 +9860,7 @@ snapshots:
       '@firebase/app-types': 0.9.6
       '@firebase/auth': 1.13.11(@firebase/app@0.16.7)
       '@firebase/auth-compat': 0.6.16(@firebase/app-compat@0.5.23)(@firebase/app-types@0.9.6)(@firebase/app@0.16.7)
-      '@firebase/crashlytics': 0.2.0(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3))(@angular/router@22.3.0-rc.0(@angular/common@22.3.0-rc.0(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2))(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3))(@angular/platform-browser@22.3.0-rc.0(@angular/animations@22.3.0-rc.0(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3)))(@angular/common@22.3.0-rc.0(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2))(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3)))(rxjs@7.8.2))(@firebase/app-types@0.9.6)(@firebase/app@0.16.7)(supports-color@11.0.0)
+      '@firebase/crashlytics': 0.2.0(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3))(@angular/router@22.4.0-next.0(@angular/common@22.4.0-next.0(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2))(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3))(@angular/platform-browser@22.4.0-next.0(@angular/animations@22.4.0-next.0(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3)))(@angular/common@22.4.0-next.0(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2))(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3)))(rxjs@7.8.2))(@firebase/app-types@0.9.6)(@firebase/app@0.16.7)(supports-color@11.0.0)
       '@firebase/data-connect': 0.7.4(@firebase/app@0.16.7)
       '@firebase/database': 1.1.6
       '@firebase/database-compat': 2.1.8(@firebase/app-compat@0.5.23)(@firebase/app@0.16.7)
@@ -11514,9 +11514,9 @@ snapshots:
 
   rx@4.1.0: {}
 
-  rxfire@6.3.0(firebase@13.4.0(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3))(@angular/router@22.3.0-rc.0(@angular/common@22.3.0-rc.0(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2))(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3))(@angular/platform-browser@22.3.0-rc.0(@angular/animations@22.3.0-rc.0(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3)))(@angular/common@22.3.0-rc.0(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2))(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3)))(rxjs@7.8.2))(supports-color@11.0.0))(rxjs@7.8.2):
+  rxfire@6.3.0(firebase@13.4.0(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3))(@angular/router@22.4.0-next.0(@angular/common@22.4.0-next.0(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2))(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3))(@angular/platform-browser@22.4.0-next.0(@angular/animations@22.4.0-next.0(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3)))(@angular/common@22.4.0-next.0(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2))(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3)))(rxjs@7.8.2))(supports-color@11.0.0))(rxjs@7.8.2):
     dependencies:
-      firebase: 13.4.0(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3))(@angular/router@22.3.0-rc.0(@angular/common@22.3.0-rc.0(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2))(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3))(@angular/platform-browser@22.3.0-rc.0(@angular/animations@22.3.0-rc.0(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3)))(@angular/common@22.3.0-rc.0(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2))(@angular/core@22.3.0-rc.0(@angular/compiler@22.3.0-rc.0)(rxjs@7.8.2)(zone.js@0.16.3)))(rxjs@7.8.2))(supports-color@11.0.0)
+      firebase: 13.4.0(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3))(@angular/router@22.4.0-next.0(@angular/common@22.4.0-next.0(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2))(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3))(@angular/platform-browser@22.4.0-next.0(@angular/animations@22.4.0-next.0(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3)))(@angular/common@22.4.0-next.0(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2))(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3)))(rxjs@7.8.2))(supports-color@11.0.0)
       rxjs: 7.8.2
 
   rxjs@7.8.2:
