@@ -6,7 +6,7 @@
  * found in the LICENSE file at https://angular.io/license
  */
 
-import {PublishCiTool} from './publish-ci.js';
+import {PublishCiTool, readPackageJsonFromTgz} from './publish-ci.js';
 import {ReleaseConfig} from '../../../../ng-dev/release/config/index.js';
 import {GithubConfig, setConfig} from '../../../../ng-dev/utils/config.js';
 import {
@@ -30,6 +30,7 @@ import {ReleaseTrain} from '../../../../ng-dev/release/versioning/release-trains
 import semver from 'semver';
 import * as fs from 'fs';
 import * as path from 'path';
+import {gzipSync} from 'zlib';
 import {Log} from '../../../../ng-dev/utils/logging.js';
 
 class RequestError extends Error {
@@ -43,13 +44,62 @@ class RequestError extends Error {
   }
 }
 
-/** Helper to mock a built .tgz package in the dist directory. */
-function mockTgzPackage(builtPackagesDir: string, name: string, version: string): string {
+/** Creates a valid gzipped POSIX ustar tar buffer from file entries. */
+function createGzippedTar(
+  entries: Array<{path: string; content: Buffer; typeflag?: number}>,
+): Buffer {
+  const blocks: Buffer[] = [];
+  for (const entry of entries) {
+    const header = Buffer.alloc(512, 0);
+    header.write(entry.path, 0, Math.min(entry.path.length, 100), 'utf8');
+    header.write('0000644\0', 100, 8, 'ascii');
+    header.write('0000000\0', 108, 8, 'ascii');
+    header.write('0000000\0', 116, 8, 'ascii');
+    header.write(`${entry.content.length.toString(8).padStart(11, '0')}\0`, 124, 12, 'ascii');
+    header.write('00000000000\0', 136, 12, 'ascii');
+    header.fill(0x20, 148, 156);
+    header[156] = entry.typeflag ?? 0x30; // '0' regular file
+    header.write('ustar\0', 257, 6, 'ascii');
+    header.write('00', 263, 2, 'ascii');
+
+    let sum = 0;
+    for (let i = 0; i < 512; i++) {
+      sum += header[i];
+    }
+    header.write(`${sum.toString(8).padStart(6, '0')}\0 `, 148, 8, 'ascii');
+
+    blocks.push(header);
+    if (entry.content.length > 0) {
+      blocks.push(entry.content);
+      const pad = (512 - (entry.content.length % 512)) % 512;
+      if (pad > 0) {
+        blocks.push(Buffer.alloc(pad, 0));
+      }
+    }
+  }
+  blocks.push(Buffer.alloc(1024, 0));
+  return gzipSync(Buffer.concat(blocks));
+}
+
+/** Helper to mock a built .tgz package in the dist directory with a valid package/package.json. */
+function mockTgzPackage(
+  builtPackagesDir: string,
+  name: string,
+  version: string,
+  packageJsonOverride?: Record<string, unknown>,
+): string {
   const scopeAndName = name.startsWith('@') ? name.slice(1) : name;
   const fileName = `${scopeAndName.replace(/\//g, '-')}-${version}.tgz`;
   const tgzPath = path.join(builtPackagesDir, fileName);
   fs.mkdirSync(path.dirname(tgzPath), {recursive: true});
-  fs.writeFileSync(tgzPath, 'dummy-tgz-content');
+  const packageJsonContent = Buffer.from(
+    JSON.stringify(packageJsonOverride ?? {name, version}),
+    'utf8',
+  );
+  fs.writeFileSync(
+    tgzPath,
+    createGzippedTar([{path: 'package/package.json', content: packageJsonContent}]),
+  );
   return tgzPath;
 }
 
@@ -65,7 +115,6 @@ describe('PublishCiTool', () => {
   let checkVersionExistsSpy: jasmine.Spy;
   let deprecateSpy: jasmine.Spy;
   let getAccessTokenSpy: jasmine.Spy;
-  let cleanArSpy: jasmine.Spy;
   let uploadManifestSpy: jasmine.Spy;
 
   let originalNpmConfigUserconfig: string | undefined;
@@ -109,7 +158,6 @@ describe('PublishCiTool', () => {
     checkVersionExistsSpy = spyOn(NpmCommand, 'checkVersionExists').and.resolveTo(false);
     deprecateSpy = spyOn(NpmCommand, 'deprecate').and.resolveTo();
     getAccessTokenSpy = spyOn(ExitGateCommand, 'getAccessToken').and.resolveTo('mock-access-token');
-    cleanArSpy = spyOn(ExitGateCommand, 'cleanArtifactRegistryPackages').and.resolveTo([]);
     uploadManifestSpy = spyOn(ExitGateCommand, 'uploadManifest').and.callFake(
       async (_localPath: string, proj: string, file: string) =>
         `gs://oss-exit-gate-prod-projects-bucket/${proj}/npm/manifests/${file}`,
@@ -1046,6 +1094,7 @@ describe('PublishCiTool', () => {
       let checkRegistryUrl: string | undefined;
       let checkCwd: string | undefined;
       let checkEnvUserconfig: string | undefined;
+      let checkEnvGlobalconfig: string | undefined;
       let emptyNpmrcExistsDuringCheck: boolean | undefined;
       let globalUserconfigDuringCheck: string | undefined;
 
@@ -1057,12 +1106,15 @@ describe('PublishCiTool', () => {
           cwd: string | undefined,
           env: NodeJS.ProcessEnv | undefined,
         ) => {
-          checkRegistryUrl = registryUrl;
-          checkCwd = cwd;
-          checkEnvUserconfig = env?.['NPM_CONFIG_USERCONFIG'];
-          emptyNpmrcExistsDuringCheck =
-            checkEnvUserconfig !== undefined && fs.existsSync(checkEnvUserconfig);
-          globalUserconfigDuringCheck = process.env['NPM_CONFIG_USERCONFIG'];
+          if (registryUrl === PUBLIC_NPM_REGISTRY_URL) {
+            checkRegistryUrl = registryUrl;
+            checkCwd = cwd;
+            checkEnvUserconfig = env?.['NPM_CONFIG_USERCONFIG'];
+            checkEnvGlobalconfig = env?.['NPM_CONFIG_GLOBALCONFIG'];
+            emptyNpmrcExistsDuringCheck =
+              checkEnvUserconfig !== undefined && fs.existsSync(checkEnvUserconfig);
+            globalUserconfigDuringCheck = process.env['NPM_CONFIG_USERCONFIG'];
+          }
           return false;
         },
       );
@@ -1084,13 +1136,14 @@ describe('PublishCiTool', () => {
       expect(checkCwd).toBeDefined();
       expect(checkCwd).toMatch(/angular-publish-ci-/);
       expect(checkEnvUserconfig).toBe(path.join(checkCwd!, 'empty.npmrc'));
+      expect(checkEnvGlobalconfig).toBe(path.join(checkCwd!, 'empty.npmrc'));
       expect(emptyNpmrcExistsDuringCheck).toBe(true);
       expect(globalUserconfigDuringCheck).toBe(originalUserconfig);
       expect(process.env['NPM_CONFIG_USERCONFIG']).toBe(originalUserconfig);
       expect(fs.existsSync(checkEnvUserconfig!)).toBe(false);
     });
 
-    it('should stage packages to Artifact Registry with isolated ar.npmrc, clean AR before publish, and clean up tempDir', async () => {
+    it('should stage packages to Artifact Registry with isolated ar.npmrc, check AR before publish, and clean up tempDir', async () => {
       const testReleaseConfig: ReleaseConfig = {
         representativeNpmPackage: '@angular/core',
         npmPackages: [{name: '@angular/core'}, {name: '@angular/common'}],
@@ -1116,13 +1169,15 @@ describe('PublishCiTool', () => {
       process.env['NPM_CONFIG_USERCONFIG'] = originalUserconfig;
 
       const callOrder: string[] = [];
+      checkVersionExistsSpy.and.callFake(
+        async (_name: string, _version: string, registryUrl: string | undefined) => {
+          callOrder.push(registryUrl === PUBLIC_NPM_REGISTRY_URL ? 'publicCheck' : 'arCheck');
+          return false;
+        },
+      );
       getAccessTokenSpy.and.callFake(async () => {
         callOrder.push('getAccessToken');
         return 'mock-access-token';
-      });
-      cleanArSpy.and.callFake(async () => {
-        callOrder.push('cleanAr');
-        return [];
       });
 
       let arNpmrcPath: string | undefined;
@@ -1165,18 +1220,18 @@ describe('PublishCiTool', () => {
 
       await expectAsync(tool.run()).toBeResolved();
 
-      // Verify cleanArtifactRegistryPackages ran before NpmCommand.publish and uploadManifest ran last
-      // without {accessToken} options in default CI mode
-      expect(cleanArSpy).toHaveBeenCalledOnceWith('angular');
       expect(uploadManifestSpy).toHaveBeenCalledOnceWith(
         jasmine.stringMatching(/angular-publish-ci-/),
         'angular',
         jasmine.stringMatching(/^manifest-10\.1\.0-/),
       );
       expect(callOrder).toEqual([
+        'publicCheck',
+        'publicCheck',
         'getAccessToken',
-        'cleanAr',
+        'arCheck',
         'publish',
+        'arCheck',
         'publish',
         'uploadManifest',
       ]);
@@ -1212,6 +1267,9 @@ describe('PublishCiTool', () => {
       const expectedTempDir = path.dirname(arNpmrcPath!);
       const expectedEnvMatcher = jasmine.objectContaining({
         NPM_CONFIG_USERCONFIG: arNpmrcPath,
+        NPM_CONFIG_GLOBALCONFIG: path.join(expectedTempDir, 'empty.npmrc'),
+        NPM_CONFIG_CACHE: path.join(expectedTempDir, 'npm-cache'),
+        NPM_CONFIG_PROVENANCE: 'false',
         EXIT_GATE_AR_TOKEN: 'mock-access-token',
       });
       expect(publishSpy).toHaveBeenCalledTimes(2);
@@ -1261,6 +1319,18 @@ describe('PublishCiTool', () => {
         jasmine.stringMatching(/angular-publish-ci-/),
         jasmine.objectContaining({
           NPM_CONFIG_USERCONFIG: jasmine.stringMatching(/empty\.npmrc$/),
+          NPM_CONFIG_GLOBALCONFIG: jasmine.stringMatching(/empty\.npmrc$/),
+        }),
+      );
+      expect(checkVersionExistsSpy).toHaveBeenCalledWith(
+        '@angular/core',
+        '10.1.0',
+        getExitGateArRegistryUrl('angular'),
+        jasmine.stringMatching(/angular-publish-ci-/),
+        jasmine.objectContaining({
+          NPM_CONFIG_USERCONFIG: jasmine.stringMatching(/ar\.npmrc$/),
+          NPM_CONFIG_PROVENANCE: 'false',
+          EXIT_GATE_AR_TOKEN: 'mock-access-token',
         }),
       );
       expect(publishSpy).toHaveBeenCalledWith(
@@ -1270,6 +1340,7 @@ describe('PublishCiTool', () => {
         jasmine.stringMatching(/angular-publish-ci-/),
         jasmine.objectContaining({
           NPM_CONFIG_USERCONFIG: jasmine.stringMatching(/ar\.npmrc$/),
+          NPM_CONFIG_PROVENANCE: 'false',
           EXIT_GATE_AR_TOKEN: 'mock-access-token',
         }),
       );
@@ -1333,7 +1404,7 @@ describe('PublishCiTool', () => {
       expect(process.env['NPM_CONFIG_USERCONFIG']).toBe(originalUserconfig);
     });
 
-    it('should upload manifest JSON with tags: ["latest"] for stable release and clean up manifest file', async () => {
+    it('should upload manifest JSON with tags: ["latest"] and explicit publishing_groups for stable release', async () => {
       fs.writeFileSync(path.join(testTmpDir, 'package.json'), JSON.stringify({version: '10.0.0'}));
       const sandbox = SandboxGitRepo.withInitialCommit(githubConfig);
 
@@ -1373,7 +1444,13 @@ describe('PublishCiTool', () => {
       expect(path.dirname(capturedLocalPath!)).toMatch(/angular-publish-ci-/);
       expect(path.basename(capturedLocalPath!)).toBe(capturedFileName!);
       expect(capturedManifestJson).toEqual({
-        publish_all: true,
+        publish_all: false,
+        publishing_groups: [
+          {
+            namespace: '@angular',
+            packages: [{name: 'core', version: '10.1.0'}],
+          },
+        ],
         registry_config: {
           npm: {
             tags: ['latest'],
@@ -1420,7 +1497,13 @@ describe('PublishCiTool', () => {
 
       expect(uploadManifestSpy).toHaveBeenCalledTimes(1);
       expect(capturedManifestJson).toEqual({
-        publish_all: true,
+        publish_all: false,
+        publishing_groups: [
+          {
+            namespace: '@angular',
+            packages: [{name: 'core', version: '10.1.0-next.1'}],
+          },
+        ],
         registry_config: {
           npm: {
             tags: ['next'],
@@ -1464,7 +1547,13 @@ describe('PublishCiTool', () => {
 
       expect(uploadManifestSpy).toHaveBeenCalledTimes(1);
       expect(capturedManifestJson).toEqual({
-        publish_all: true,
+        publish_all: false,
+        publishing_groups: [
+          {
+            namespace: '@angular',
+            packages: [{name: 'core', version: '9.1.1'}],
+          },
+        ],
         registry_config: {
           npm: {
             tags: ['v9-lts'],
@@ -1473,7 +1562,7 @@ describe('PublishCiTool', () => {
       });
     });
 
-    it('should skip AR auth, cleanup, publish, and manifest upload when all packages are already published', async () => {
+    it('should skip AR auth, publish, and manifest upload when all packages are already published', async () => {
       const testReleaseConfig: ReleaseConfig = {
         representativeNpmPackage: '@angular/core',
         npmPackages: [{name: '@angular/core'}, {name: '@angular/common'}],
@@ -1508,12 +1597,11 @@ describe('PublishCiTool', () => {
 
       expect(checkVersionExistsSpy).toHaveBeenCalledTimes(2);
       expect(getAccessTokenSpy).not.toHaveBeenCalled();
-      expect(cleanArSpy).not.toHaveBeenCalled();
       expect(publishSpy).not.toHaveBeenCalled();
       expect(uploadManifestSpy).not.toHaveBeenCalled();
     });
 
-    it('should skip already published packages and stage & upload manifest for remaining packages', async () => {
+    it('should skip already published packages and stage & upload manifest for remaining packages only', async () => {
       const testReleaseConfig: ReleaseConfig = {
         representativeNpmPackage: '@angular/core',
         npmPackages: [{name: '@angular/core'}, {name: '@angular/common'}],
@@ -1532,7 +1620,16 @@ describe('PublishCiTool', () => {
       const pkg1Path = mockTgzPackage(builtPackagesDir, '@angular/core', '10.1.0');
       const pkg2Path = mockTgzPackage(builtPackagesDir, '@angular/common', '10.1.0');
 
-      checkVersionExistsSpy.and.callFake(async (name: string) => name === '@angular/core');
+      checkVersionExistsSpy.and.callFake(
+        async (name: string, _version: string, registryUrl: string | undefined) =>
+          registryUrl === PUBLIC_NPM_REGISTRY_URL && name === '@angular/core',
+      );
+
+      let capturedManifestJson: unknown;
+      uploadManifestSpy.and.callFake(async (localPath: string, proj: string, file: string) => {
+        capturedManifestJson = JSON.parse(fs.readFileSync(localPath, 'utf8'));
+        return `gs://oss-exit-gate-prod-projects-bucket/${proj}/npm/manifests/${file}`;
+      });
 
       const tool = new PublishCiTool(
         {github: githubConfig, release: testReleaseConfig} as any,
@@ -1546,7 +1643,8 @@ describe('PublishCiTool', () => {
 
       await expectAsync(tool.run()).toBeResolved();
 
-      expect(checkVersionExistsSpy).toHaveBeenCalledTimes(2);
+      // 2 public npm checks + 1 AR check for @angular/common.
+      expect(checkVersionExistsSpy).toHaveBeenCalledTimes(3);
       expect(publishSpy).toHaveBeenCalledTimes(1);
       expect(publishSpy).toHaveBeenCalledWith(
         pkg2Path,
@@ -1555,6 +1653,7 @@ describe('PublishCiTool', () => {
         jasmine.stringMatching(/angular-publish-ci-/),
         jasmine.objectContaining({
           NPM_CONFIG_USERCONFIG: jasmine.stringMatching(/ar\.npmrc$/),
+          NPM_CONFIG_PROVENANCE: 'false',
           EXIT_GATE_AR_TOKEN: 'mock-access-token',
         }),
       );
@@ -1566,9 +1665,23 @@ describe('PublishCiTool', () => {
         jasmine.anything(),
       );
       expect(uploadManifestSpy).toHaveBeenCalledTimes(1);
+      expect(capturedManifestJson).toEqual({
+        publish_all: false,
+        publishing_groups: [
+          {
+            namespace: '@angular',
+            packages: [{name: 'common', version: '10.1.0'}],
+          },
+        ],
+        registry_config: {
+          npm: {
+            tags: ['latest'],
+          },
+        },
+      });
     });
 
-    it('should skip AR auth, cleanup, publish, and manifest upload if any version check fails', async () => {
+    it('should skip AR auth, publish, and manifest upload if any version check fails', async () => {
       const testReleaseConfig: ReleaseConfig = {
         representativeNpmPackage: '@angular/core',
         npmPackages: [{name: '@angular/core'}, {name: '@angular/common'}],
@@ -1606,7 +1719,6 @@ describe('PublishCiTool', () => {
 
       await expectAsync(tool.run()).toBeRejectedWithError(/Registry timeout/);
       expect(getAccessTokenSpy).not.toHaveBeenCalled();
-      expect(cleanArSpy).not.toHaveBeenCalled();
       expect(publishSpy).not.toHaveBeenCalled();
       expect(uploadManifestSpy).not.toHaveBeenCalled();
     });
@@ -1719,9 +1831,6 @@ describe('PublishCiTool', () => {
           maskSecret: maskSecretSpy,
         }),
       );
-      expect(cleanArSpy).toHaveBeenCalledOnceWith('angular', {
-        accessToken: 'mock-access-token',
-      });
       expect(uploadManifestSpy).toHaveBeenCalledOnceWith(
         jasmine.any(String),
         'angular',
@@ -1930,9 +2039,9 @@ describe('PublishCiTool', () => {
       expect(releaseNotesSpy).not.toHaveBeenCalled();
       expect(createRefSpy).not.toHaveBeenCalled();
       expect(createReleaseSpy).not.toHaveBeenCalled();
-      expect(checkVersionExistsSpy).toHaveBeenCalledTimes(1);
+      // 1 public npm check + 1 AR check
+      expect(checkVersionExistsSpy).toHaveBeenCalledTimes(2);
       expect(getAccessTokenSpy).toHaveBeenCalledTimes(1);
-      expect(cleanArSpy).toHaveBeenCalledOnceWith('angular');
       expect(publishSpy).toHaveBeenCalledTimes(1);
       expect(uploadManifestSpy).toHaveBeenCalledTimes(1);
     });
@@ -1977,7 +2086,6 @@ describe('PublishCiTool', () => {
       await expectAsync(tool.run()).toBeResolved();
 
       const expectedOverrideRegistryUrl = getExitGateArRegistryUrl('angular-override');
-      expect(cleanArSpy).toHaveBeenCalledOnceWith('angular-override');
       expect(publishSpy).toHaveBeenCalledWith(
         jasmine.any(String),
         'latest',
@@ -1985,6 +2093,7 @@ describe('PublishCiTool', () => {
         jasmine.stringMatching(/angular-publish-ci-/),
         jasmine.objectContaining({
           NPM_CONFIG_USERCONFIG: jasmine.stringMatching(/ar\.npmrc$/),
+          NPM_CONFIG_PROVENANCE: 'false',
           EXIT_GATE_AR_TOKEN: 'mock-access-token',
         }),
       );
@@ -1993,6 +2102,329 @@ describe('PublishCiTool', () => {
         jasmine.stringMatching(/angular-publish-ci-/),
         'angular-override',
         jasmine.stringMatching(/^manifest-10\.1\.0-/),
+      );
+    });
+
+    it('should reuse packages already staged in Artifact Registry on retry and include them in the manifest', async () => {
+      const testReleaseConfig: ReleaseConfig = {
+        representativeNpmPackage: '@angular/core',
+        npmPackages: [{name: '@angular/core'}, {name: '@angular/common'}],
+        buildPackages: async () => [],
+        exitGate: {projectName: 'angular'},
+      };
+      setConfig({github: githubConfig, release: testReleaseConfig});
+
+      fs.writeFileSync(path.join(testTmpDir, 'package.json'), JSON.stringify({version: '10.0.0'}));
+      const sandbox = SandboxGitRepo.withInitialCommit(githubConfig);
+
+      fs.writeFileSync(path.join(testTmpDir, 'package.json'), JSON.stringify({version: '10.1.0'}));
+      sandbox.commit('v10.1.0 commit');
+      const headSha = gitClient.run(['rev-parse', 'HEAD']).stdout.trim();
+
+      const pkg1Path = mockTgzPackage(builtPackagesDir, '@angular/core', '10.1.0');
+      const pkg2Path = mockTgzPackage(builtPackagesDir, '@angular/common', '10.1.0');
+
+      const arRegistryUrl = getExitGateArRegistryUrl('angular');
+      // Neither package is live on public npm yet, but @angular/core is already staged in AR.
+      checkVersionExistsSpy.and.callFake(
+        async (name: string, _version: string, registryUrl: string | undefined) =>
+          registryUrl === arRegistryUrl && name === '@angular/core',
+      );
+
+      let capturedManifestJson: unknown;
+      uploadManifestSpy.and.callFake(async (localPath: string, proj: string, file: string) => {
+        capturedManifestJson = JSON.parse(fs.readFileSync(localPath, 'utf8'));
+        return `gs://oss-exit-gate-prod-projects-bucket/${proj}/npm/manifests/${file}`;
+      });
+
+      const summaryFilePath = path.join(testTmpDir, 'retry-summary.md');
+      process.env['GITHUB_STEP_SUMMARY'] = summaryFilePath;
+
+      const tool = new PublishCiTool(
+        {github: githubConfig, release: testReleaseConfig} as any,
+        gitClient,
+        testTmpDir,
+        {
+          builtPackagesDir,
+          expectedSha: headSha,
+        },
+      );
+
+      await expectAsync(tool.run()).toBeResolved();
+
+      // Only @angular/common should be published to AR; @angular/core is reused.
+      expect(publishSpy).toHaveBeenCalledTimes(1);
+      expect(publishSpy).toHaveBeenCalledWith(
+        pkg2Path,
+        'latest',
+        arRegistryUrl,
+        jasmine.any(String),
+        jasmine.anything(),
+      );
+      expect(publishSpy).not.toHaveBeenCalledWith(
+        pkg1Path,
+        jasmine.any(String),
+        jasmine.any(String),
+        jasmine.any(String),
+        jasmine.anything(),
+      );
+
+      // Both packages (reused + newly staged) must be listed in publishing_groups.
+      expect(capturedManifestJson).toEqual({
+        publish_all: false,
+        publishing_groups: [
+          {
+            namespace: '@angular',
+            packages: [
+              {name: 'core', version: '10.1.0'},
+              {name: 'common', version: '10.1.0'},
+            ],
+          },
+        ],
+        registry_config: {
+          npm: {
+            tags: ['latest'],
+          },
+        },
+      });
+
+      const summaryMarkdown = fs.readFileSync(summaryFilePath, 'utf8');
+      expect(summaryMarkdown).toContain('Reused existing AR tarball');
+    });
+
+    it('should resolve experimental 0.x and unscoped packages and group them properly in the manifest', async () => {
+      const mixedReleaseConfig: ReleaseConfig = {
+        representativeNpmPackage: '@angular/core',
+        npmPackages: [
+          {name: '@angular/core'},
+          {name: '@experimental/pkg', experimental: true},
+          {name: 'rules_angular'},
+        ],
+        buildPackages: async () => [],
+        exitGate: {projectName: 'angular'},
+      };
+      setConfig({github: githubConfig, release: mixedReleaseConfig});
+
+      fs.writeFileSync(path.join(testTmpDir, 'package.json'), JSON.stringify({version: '10.0.0'}));
+      const sandbox = SandboxGitRepo.withInitialCommit(githubConfig);
+
+      fs.writeFileSync(path.join(testTmpDir, 'package.json'), JSON.stringify({version: '10.1.0'}));
+      sandbox.commit('v10.1.0 commit');
+      const headSha = gitClient.run(['rev-parse', 'HEAD']).stdout.trim();
+
+      mockTgzPackage(builtPackagesDir, '@angular/core', '10.1.0');
+      mockTgzPackage(builtPackagesDir, '@experimental/pkg', '0.1001.0');
+      mockTgzPackage(builtPackagesDir, 'rules_angular', '10.1.0');
+
+      let capturedManifestJson: unknown;
+      uploadManifestSpy.and.callFake(async (localPath: string, proj: string, file: string) => {
+        capturedManifestJson = JSON.parse(fs.readFileSync(localPath, 'utf8'));
+        return `gs://oss-exit-gate-prod-projects-bucket/${proj}/npm/manifests/${file}`;
+      });
+
+      const tool = new PublishCiTool(
+        {github: githubConfig, release: mixedReleaseConfig} as any,
+        gitClient,
+        testTmpDir,
+        {
+          builtPackagesDir,
+          expectedSha: headSha,
+        },
+      );
+
+      await expectAsync(tool.run()).toBeResolved();
+
+      // Verify experimental package was checked on both public npm and AR using its 0.x version.
+      expect(checkVersionExistsSpy).toHaveBeenCalledWith(
+        '@experimental/pkg',
+        '0.1001.0',
+        PUBLIC_NPM_REGISTRY_URL,
+        jasmine.any(String),
+        jasmine.anything(),
+      );
+      expect(checkVersionExistsSpy).toHaveBeenCalledWith(
+        '@experimental/pkg',
+        '0.1001.0',
+        getExitGateArRegistryUrl('angular'),
+        jasmine.any(String),
+        jasmine.anything(),
+      );
+
+      expect(capturedManifestJson).toEqual({
+        publish_all: false,
+        publishing_groups: [
+          {
+            namespace: '@angular',
+            packages: [{name: 'core', version: '10.1.0'}],
+          },
+          {
+            namespace: '@experimental',
+            packages: [{name: 'pkg', version: '0.1001.0'}],
+          },
+          {
+            packages: [{name: 'rules_angular', version: '10.1.0'}],
+          },
+        ],
+        registry_config: {
+          npm: {
+            tags: ['latest'],
+          },
+        },
+      });
+    });
+
+    it('should strip ambient case-insensitive npm_config_* env vars from checkEnv and publishEnv and force NPM_CONFIG_PROVENANCE=false', async () => {
+      fs.writeFileSync(path.join(testTmpDir, 'package.json'), JSON.stringify({version: '10.0.0'}));
+      const sandbox = SandboxGitRepo.withInitialCommit(githubConfig);
+
+      fs.writeFileSync(path.join(testTmpDir, 'package.json'), JSON.stringify({version: '10.1.0'}));
+      sandbox.commit('v10.1.0 commit');
+      const headSha = gitClient.run(['rev-parse', 'HEAD']).stdout.trim();
+
+      mockTgzPackage(builtPackagesDir, '@angular/core', '10.1.0');
+
+      const savedEnv: Record<string, string | undefined> = {
+        NPM_CONFIG_PROVENANCE: process.env['NPM_CONFIG_PROVENANCE'],
+        NPM_CONFIG_REGISTRY: process.env['NPM_CONFIG_REGISTRY'],
+        npm_config_userconfig: process.env['npm_config_userconfig'],
+        'npm_config_@angular:registry': process.env['npm_config_@angular:registry'],
+      };
+      process.env['NPM_CONFIG_PROVENANCE'] = 'true';
+      process.env['NPM_CONFIG_REGISTRY'] = 'https://ambient.example.com/';
+      process.env['npm_config_userconfig'] = '/tmp/ambient/.npmrc';
+      process.env['npm_config_@angular:registry'] = 'https://scoped-ambient.example.com/';
+
+      let capturedPublicCheckEnv: NodeJS.ProcessEnv | undefined;
+      let capturedArCheckEnv: NodeJS.ProcessEnv | undefined;
+      let capturedPublishEnv: NodeJS.ProcessEnv | undefined;
+
+      checkVersionExistsSpy.and.callFake(
+        async (
+          _name: string,
+          _version: string,
+          registryUrl: string | undefined,
+          _cwd: string | undefined,
+          env: NodeJS.ProcessEnv | undefined,
+        ) => {
+          if (registryUrl === PUBLIC_NPM_REGISTRY_URL) {
+            capturedPublicCheckEnv = env;
+          } else {
+            capturedArCheckEnv = env;
+          }
+          return false;
+        },
+      );
+      publishSpy.and.callFake(
+        async (
+          _pkgPath: string,
+          _distTag: string,
+          _registryUrl: string | undefined,
+          _cwd: string | undefined,
+          env: NodeJS.ProcessEnv | undefined,
+        ) => {
+          capturedPublishEnv = env;
+        },
+      );
+
+      try {
+        const tool = new PublishCiTool(
+          {github: githubConfig, release: releaseConfig} as any,
+          gitClient,
+          testTmpDir,
+          {
+            builtPackagesDir,
+            expectedSha: headSha,
+          },
+        );
+
+        await expectAsync(tool.run()).toBeResolved();
+
+        for (const env of [capturedPublicCheckEnv, capturedArCheckEnv, capturedPublishEnv]) {
+          expect(env).toBeDefined();
+          expect(env!['NPM_CONFIG_REGISTRY']).toBeUndefined();
+          expect(env!['npm_config_userconfig']).toBeUndefined();
+          expect(env!['npm_config_@angular:registry']).toBeUndefined();
+          expect(env!['NPM_CONFIG_GLOBALCONFIG']).toMatch(/empty\.npmrc$/);
+        }
+        expect(capturedPublicCheckEnv!['NPM_CONFIG_PROVENANCE']).toBeUndefined();
+        expect(capturedArCheckEnv!['NPM_CONFIG_PROVENANCE']).toBe('false');
+        expect(capturedPublishEnv!['NPM_CONFIG_PROVENANCE']).toBe('false');
+
+        // Global process.env must remain untouched.
+        expect(process.env['NPM_CONFIG_PROVENANCE']).toBe('true');
+        expect(process.env['npm_config_userconfig']).toBe('/tmp/ambient/.npmrc');
+      } finally {
+        for (const [key, value] of Object.entries(savedEnv)) {
+          if (value !== undefined) {
+            process.env[key] = value;
+          } else {
+            delete process.env[key];
+          }
+        }
+      }
+    });
+
+    it('should reject a tarball whose internal package/package.json mismatches expected name or version', async () => {
+      fs.writeFileSync(path.join(testTmpDir, 'package.json'), JSON.stringify({version: '10.1.0'}));
+      SandboxGitRepo.withInitialCommit(githubConfig);
+      const headSha = gitClient.run(['rev-parse', 'HEAD']).stdout.trim();
+
+      mockTgzPackage(builtPackagesDir, '@angular/core', '10.1.0', {
+        name: '@angular/core',
+        version: '99.9.9',
+      });
+
+      const tool = new PublishCiTool(
+        {github: githubConfig, release: releaseConfig} as any,
+        gitClient,
+        testTmpDir,
+        {
+          builtPackagesDir,
+          expectedSha: headSha,
+          skipTagging: true,
+        },
+      );
+
+      await expectAsync(tool.run()).toBeRejectedWithError(
+        /contains version "99\.9\.9", expected "10\.1\.0"/,
+      );
+      expect(getAccessTokenSpy).not.toHaveBeenCalled();
+      expect(publishSpy).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('readPackageJsonFromTgz', () => {
+    it('should read package/package.json with leading ./ prefix and after preceding files', async () => {
+      const tgzPath = path.join(testTmpDir, 'prefixed.tgz');
+      fs.writeFileSync(
+        tgzPath,
+        createGzippedTar([
+          {path: './package/README.md', content: Buffer.from('# Hello\n', 'utf8')},
+          {
+            path: './package/package.json',
+            content: Buffer.from(
+              JSON.stringify({name: '@angular/core', version: '20.1.0'}),
+              'utf8',
+            ),
+          },
+        ]),
+      );
+
+      expect(await readPackageJsonFromTgz(tgzPath)).toEqual({
+        name: '@angular/core',
+        version: '20.1.0',
+      });
+    });
+
+    it('should reject tarballs missing package/package.json', async () => {
+      const tgzPath = path.join(testTmpDir, 'missing.tgz');
+      fs.writeFileSync(
+        tgzPath,
+        createGzippedTar([{path: 'package/README.md', content: Buffer.from('hi', 'utf8')}]),
+      );
+
+      await expectAsync(readPackageJsonFromTgz(tgzPath)).toBeRejectedWithError(
+        /does not contain package\/package\.json/,
       );
     });
   });
@@ -2041,7 +2473,6 @@ describe('PublishCiTool', () => {
       expect(createRefSpy).not.toHaveBeenCalled();
       expect(createReleaseSpy).not.toHaveBeenCalled();
       expect(getAccessTokenSpy).not.toHaveBeenCalled();
-      expect(cleanArSpy).not.toHaveBeenCalled();
       expect(checkVersionExistsSpy).not.toHaveBeenCalled();
       expect(publishSpy).not.toHaveBeenCalled();
       expect(deprecateSpy).not.toHaveBeenCalled();
@@ -2098,7 +2529,6 @@ describe('PublishCiTool', () => {
       expect(createRefSpy).not.toHaveBeenCalled();
       expect(createReleaseSpy).not.toHaveBeenCalled();
       expect(getAccessTokenSpy).not.toHaveBeenCalled();
-      expect(cleanArSpy).not.toHaveBeenCalled();
       expect(checkVersionExistsSpy).not.toHaveBeenCalled();
       expect(publishSpy).not.toHaveBeenCalled();
       expect(deprecateSpy).not.toHaveBeenCalled();

@@ -109,6 +109,7 @@ export function setupMocksForReleaseAction<T extends boolean>(
 
   // Fake all external commands for the release tool.
   spyOn(NpmCommand, 'publish').and.resolveTo();
+  spyOn(NpmCommand, 'checkVersionExists').and.resolveTo(false);
   spyOn(NpmCommand, 'deprecate').and.resolveTo();
   spyOn(ExternalCommands, 'invokeSetNpmDist').and.resolveTo();
   spyOn(ExternalCommands, 'invokeDeleteNpmDistTag').and.resolveTo();

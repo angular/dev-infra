@@ -15,6 +15,7 @@ export interface PackagePublishResult {
   name: string;
   version: string;
   status: PublishStatus;
+  detail?: string;
   error?: string;
 }
 
@@ -133,7 +134,8 @@ export class PublishSummary {
           statusLabel = '❌ Failed';
           break;
       }
-      const detail = p.error ? `\`${sanitizeErrorForMarkdownTable(p.error)}\`` : '';
+      const rawDetail = p.status === 'FAILED' ? (p.error ?? p.detail) : (p.detail ?? p.error);
+      const detail = rawDetail ? `\`${sanitizeErrorForMarkdownTable(rawDetail)}\`` : '';
       md += `| \`${p.name}\` | \`${p.version}\` | ${statusLabel} | ${detail} |\n`;
     }
     md += '\n';

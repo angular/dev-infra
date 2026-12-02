@@ -2,10 +2,9 @@
 # This is defined as a Reusable Workflow (workflow_call) in `.github/workflows/`
 # rather than a Composite Action in `github-actions/` because GitHub Actions
 # only allows environment protection rules (such as `environment: npm-publish` on
-# the `publish` job, which enforces dual-approval and binds the `environment`
-# OIDC claim for GCP Workload Identity Federation with OSS Exit Gate) to be
-# defined at the job level. Centralizing this workflow here allows us to enforce
-# the security gate for all calling repositories.
+# the `publish` job, which enforces GitHub-side dual approval before publishing)
+# to be defined at the job level. Centralizing this workflow here allows us to
+# enforce the security gate for all calling repositories.
 
 name: Reusable Publish Release
 
@@ -126,14 +125,14 @@ jobs:
           retention-days: 1
 
   # Job 2: Publish to NPM via OSS Exit Gate.
-  # The `npm-publish` environment enforces Org-level protection rules (Dual Approval)
-  # and binds the `environment` OIDC claim for GCP Workload Identity Federation.
+  # The `npm-publish` environment enforces GitHub-side protection rules (dual approval)
+  # before this job can run and authenticate with GCP Workload Identity Federation.
   publish:
     name: Publish to NPM (OSS Exit Gate)
     needs: build
     if: needs.build.outputs.is-release-commit == 'true'
     runs-on: ubuntu-latest
-    environment: npm-publish # Enforces required reviewers, prevents self-approval, and binds OIDC environment claim
+    environment: npm-publish # Enforces GitHub-side dual approval (required reviewers, prevents self-approval)
     permissions:
       contents: read
       id-token: write # Required for Google Cloud Workload Identity Federation (OSS Exit Gate)

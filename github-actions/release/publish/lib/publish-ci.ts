@@ -9,6 +9,7 @@
 import {join, resolve, sep} from 'path';
 import {
   chmodSync,
+  createReadStream,
   existsSync,
   lstatSync,
   mkdtempSync,
@@ -17,6 +18,7 @@ import {
   writeFileSync,
 } from 'fs';
 import {tmpdir} from 'os';
+import {createGunzip} from 'zlib';
 import semver from 'semver';
 import {
   ReleaseConfig,
@@ -35,6 +37,7 @@ import {
   assertValidExitGateProject,
   assertValidNpmDistTag,
   buildExitGateNpmrcContent,
+  buildIsolatedNpmEnv,
   createExitGateManifest,
   createManifestFileName,
   ExitGateCommand,
@@ -42,6 +45,7 @@ import {
   getExitGateManifestGcsUri,
   PUBLIC_NPM_REGISTRY_URL,
 } from '../../../../ng-dev/release/versioning/exit-gate.js';
+import {createExperimentalSemver} from '../../../../ng-dev/release/versioning/experimental-versions.js';
 import {getFileContentsUrl} from '../../../../ng-dev/utils/git/github-urls.js';
 import {PublishSummary} from './publish-summary.js';
 import {isGithubApiError} from '../../../../ng-dev/utils/git/github.js';
@@ -50,6 +54,11 @@ import {green, Log} from '../../../../ng-dev/utils/logging.js';
 import {fetchLongTermSupportBranchesFromNpm} from '../../../../ng-dev/release/versioning/long-term-support.js';
 import {ActiveReleaseTrains} from '../../../../ng-dev/release/versioning/active-release-trains.js';
 import {NpmDistTag} from '../../../../ng-dev/release/versioning/npm-registry.js';
+
+/** Built package extended with its authoritative version read from `package/package.json`. */
+interface BuiltPackageWithVersion extends BuiltPackageWithInfo {
+  version: string;
+}
 
 /** Options for configuring the PublishCiTool. */
 export interface PublishCiToolOptions {
@@ -180,8 +189,12 @@ export class PublishCiTool {
     }
   }
 
-  /** Resolves the pre-built .tgz packages from the builtPackagesDir. */
-  private async resolveTgzPackages(version: string): Promise<BuiltPackageWithInfo[]> {
+  /**
+   * Resolves the pre-built `.tgz` packages from `builtPackagesDir` and reads each tarball's
+   * authoritative `package/package.json` to obtain its true package version (including `0.x`
+   * versions for experimental packages).
+   */
+  private async resolveTgzPackages(version: string): Promise<BuiltPackageWithVersion[]> {
     if (!existsSync(this.options.builtPackagesDir)) {
       throw new Error(
         `The built packages directory does not exist: ${this.options.builtPackagesDir}`,
@@ -189,9 +202,17 @@ export class PublishCiTool {
     }
     const realBuiltDir = realpathSync(this.options.builtPackagesDir);
     const builtPackages: BuiltPackage[] = [];
+    const packageVersions = new Map<string, string>();
+    const parsedReleaseSemver = semver.parse(version);
+    const experimentalVersion = parsedReleaseSemver
+      ? createExperimentalSemver(parsedReleaseSemver).format()
+      : undefined;
+
     for (const npmPkg of this.config.release.npmPackages) {
+      const expectedPkgVersion =
+        npmPkg.experimental && experimentalVersion !== undefined ? experimentalVersion : version;
       const scopeAndName = npmPkg.name.startsWith('@') ? npmPkg.name.slice(1) : npmPkg.name;
-      const fileName = `${scopeAndName.replace(/\//g, '-')}-${version}.tgz`;
+      const fileName = `${scopeAndName.replace(/\//g, '-')}-${expectedPkgVersion}.tgz`;
       const tgzPath = join(this.options.builtPackagesDir, fileName);
 
       if (!existsSync(tgzPath)) {
@@ -207,16 +228,40 @@ export class PublishCiTool {
           `Built package path escapes builtPackagesDir: ${tgzPath} (resolved to ${realTgzPath})`,
         );
       }
+
+      const pkgMetadata = await readPackageJsonFromTgz(realTgzPath);
+      if (pkgMetadata.name !== npmPkg.name) {
+        throw new Error(
+          `Tarball ${tgzPath} contains package "${pkgMetadata.name}", expected "${npmPkg.name}".`,
+        );
+      }
+      const parsedPkgVersion = semver.parse(pkgMetadata.version);
+      if (parsedPkgVersion === null || parsedPkgVersion.format() !== pkgMetadata.version) {
+        throw new Error(
+          `Tarball ${tgzPath} contains invalid SemVer version "${pkgMetadata.version}".`,
+        );
+      }
+      if (pkgMetadata.version !== expectedPkgVersion) {
+        throw new Error(
+          `Tarball ${tgzPath} contains version "${pkgMetadata.version}", expected "${expectedPkgVersion}".`,
+        );
+      }
+
+      packageVersions.set(npmPkg.name, pkgMetadata.version);
       builtPackages.push({
         name: npmPkg.name,
         outputPath: tgzPath,
       });
     }
 
-    return await analyzeAndExtendBuiltPackagesWithInfo(
+    const extended = await analyzeAndExtendBuiltPackagesWithInfo(
       builtPackages,
       this.config.release.npmPackages,
     );
+    return extended.map((pkg) => ({
+      ...pkg,
+      version: packageVersions.get(pkg.name)!,
+    }));
   }
 
   /**
@@ -492,7 +537,7 @@ export class PublishCiTool {
    * @param exitGateProject The OSS Exit Gate project name (may be undefined in dry-run mode).
    */
   private async publishPackagesViaExitGate(
-    builtPackages: BuiltPackageWithInfo[],
+    builtPackages: BuiltPackageWithVersion[],
     npmDistTag: NpmDistTag,
     version: string,
     exitGateProject: string | undefined,
@@ -505,9 +550,9 @@ export class PublishCiTool {
 
       for (const pkg of builtPackages) {
         Log.info(
-          `[Dry-Run] Would stage package: ${pkg.name}@${version} to Artifact Registry (${arRegistryUrl})`,
+          `[Dry-Run] Would stage package: ${pkg.name}@${pkg.version} to Artifact Registry (${arRegistryUrl})`,
         );
-        this.summary.addPackage({name: pkg.name, version, status: 'STAGED'});
+        this.summary.addPackage({name: pkg.name, version: pkg.version, status: 'STAGED'});
         if (pkg.deprecated) {
           Log.warn(
             `[Dry-Run] Skipping deprecation for ${pkg.name}@${pkg.deprecated.version} ` +
@@ -520,7 +565,10 @@ export class PublishCiTool {
         }
       }
 
-      const manifest = createExitGateManifest(npmDistTag);
+      const manifest = createExitGateManifest(
+        npmDistTag,
+        builtPackages.map(({name, version: pkgVersion}) => ({name, version: pkgVersion})),
+      );
       const manifestFileName = createManifestFileName(version, this.options.expectedSha);
       const gcsUri = exitGateProject
         ? getExitGateManifestGcsUri(exitGateProject, manifestFileName)
@@ -551,33 +599,37 @@ export class PublishCiTool {
       // Phase 1: Check existing versions against public npm.
       const emptyNpmrcPath = join(tempDir, 'empty.npmrc');
       writeFileSync(emptyNpmrcPath, '', {mode: 0o600});
-      const checkEnv: NodeJS.ProcessEnv = {
-        ...process.env,
-        NPM_CONFIG_USERCONFIG: emptyNpmrcPath,
-      };
+      const npmCacheDir = join(tempDir, 'npm-cache');
+      const checkEnv = buildIsolatedNpmEnv({
+        userconfigPath: emptyNpmrcPath,
+        globalconfigPath: emptyNpmrcPath,
+        cacheDir: npmCacheDir,
+      });
 
-      const packagesToStage: BuiltPackageWithInfo[] = [];
+      const packagesToStage: BuiltPackageWithVersion[] = [];
       for (const pkg of builtPackages) {
-        Log.info(`Checking if "${pkg.name}@${version}" is already published on NPM...`);
+        Log.info(`Checking if "${pkg.name}@${pkg.version}" is already published on NPM...`);
         try {
           const exists = await NpmCommand.checkVersionExists(
             pkg.name,
-            version,
+            pkg.version,
             PUBLIC_NPM_REGISTRY_URL,
             tempDir,
             checkEnv,
           );
           if (exists) {
-            Log.warn(`Warning: Package "${pkg.name}@${version}" is already published. Skipping.`);
-            this.summary.addPackage({name: pkg.name, version, status: 'SKIPPED'});
+            Log.warn(
+              `Warning: Package "${pkg.name}@${pkg.version}" is already published. Skipping.`,
+            );
+            this.summary.addPackage({name: pkg.name, version: pkg.version, status: 'SKIPPED'});
             continue;
           }
           packagesToStage.push(pkg);
         } catch (e) {
-          Log.error(`Failed to check existing version for "${pkg.name}@${version}": ${e}`);
+          Log.error(`Failed to check existing version for "${pkg.name}@${pkg.version}": ${e}`);
           this.summary.addPackage({
             name: pkg.name,
-            version,
+            version: pkg.version,
             status: 'FAILED',
             error: String(e),
           });
@@ -609,7 +661,8 @@ export class PublishCiTool {
         return;
       }
 
-      // Phase 3: Authenticate, clean stale AR packages, and stage to Artifact Registry.
+      // Phase 3: Authenticate and stage packages to Artifact Registry (reusing any versions
+      // already staged in AR so retries after partial failures succeed safely).
       const accessToken = await ExitGateCommand.getAccessToken({
         useApplicationDefault: this.options.useApplicationDefaultCredentials,
         maskSecret: this.options.maskSecret,
@@ -618,31 +671,50 @@ export class PublishCiTool {
         ? {accessToken}
         : undefined;
 
-      Log.info(`Cleaning stale packages in Artifact Registry for project "${exitGateProject}"...`);
-      const deletedPackages = gcloudOptions
-        ? await ExitGateCommand.cleanArtifactRegistryPackages(exitGateProject, gcloudOptions)
-        : await ExitGateCommand.cleanArtifactRegistryPackages(exitGateProject);
-      if (deletedPackages.length > 0) {
-        Log.warn(
-          `Cleaned ${deletedPackages.length} stale package(s) from Artifact Registry before staging.`,
-        );
-      }
-
       const arNpmrcPath = join(tempDir, 'ar.npmrc');
       writeFileSync(arNpmrcPath, buildExitGateNpmrcContent(exitGateProject, 'EXIT_GATE_AR_TOKEN'), {
         mode: 0o600,
       });
 
       const arRegistryUrl = getExitGateArRegistryUrl(exitGateProject);
-      const publishEnv: NodeJS.ProcessEnv = {
-        ...process.env,
-        NPM_CONFIG_USERCONFIG: arNpmrcPath,
-        EXIT_GATE_AR_TOKEN: accessToken,
-      };
+      const publishEnv = buildIsolatedNpmEnv({
+        userconfigPath: arNpmrcPath,
+        globalconfigPath: emptyNpmrcPath,
+        cacheDir: npmCacheDir,
+        extraEnv: {
+          NPM_CONFIG_PROVENANCE: 'false',
+          EXIT_GATE_AR_TOKEN: accessToken,
+        },
+      });
 
       for (const pkg of packagesToStage) {
-        Log.info(`Staging "${pkg.name}@${version}" to Artifact Registry...`);
+        Log.info(
+          `Checking if "${pkg.name}@${pkg.version}" is already staged in Artifact Registry...`,
+        );
         try {
+          const alreadyStaged = await NpmCommand.checkVersionExists(
+            pkg.name,
+            pkg.version,
+            arRegistryUrl,
+            tempDir,
+            publishEnv,
+          );
+          if (alreadyStaged) {
+            Log.info(
+              green(
+                `  ✓   "${pkg.name}@${pkg.version}" is already staged in Artifact Registry. Reusing existing tarball.`,
+              ),
+            );
+            this.summary.addPackage({
+              name: pkg.name,
+              version: pkg.version,
+              status: 'STAGED',
+              detail: 'Reused existing AR tarball',
+            });
+            continue;
+          }
+
+          Log.info(`Staging "${pkg.name}@${pkg.version}" to Artifact Registry...`);
           await NpmCommand.publish(
             resolve(pkg.outputPath),
             npmDistTag,
@@ -651,13 +723,13 @@ export class PublishCiTool {
             publishEnv,
           );
           Log.info(green(`  ✓   Successfully staged "${pkg.name}" to Artifact Registry.`));
-          this.summary.addPackage({name: pkg.name, version, status: 'STAGED'});
+          this.summary.addPackage({name: pkg.name, version: pkg.version, status: 'STAGED'});
         } catch (e) {
           const sanitizedError = redactSecret(String(e), accessToken);
           Log.error(`An error occurred while staging "${pkg.name}": ${sanitizedError}`);
           this.summary.addPackage({
             name: pkg.name,
-            version,
+            version: pkg.version,
             status: 'FAILED',
             error: sanitizedError,
           });
@@ -676,7 +748,10 @@ export class PublishCiTool {
           detail: 'Aborted due to Artifact Registry staging failures.',
         });
       } else {
-        const manifest = createExitGateManifest(npmDistTag);
+        const manifest = createExitGateManifest(
+          npmDistTag,
+          packagesToStage.map(({name, version: pkgVersion}) => ({name, version: pkgVersion})),
+        );
         const manifestFileName = createManifestFileName(version, this.options.expectedSha);
         const localManifestPath = join(tempDir, manifestFileName);
         writeFileSync(localManifestPath, JSON.stringify(manifest, null, 2) + '\n', {mode: 0o600});
@@ -737,6 +812,259 @@ export class PublishCiTool {
       }
     }
   }
+}
+
+const MAX_TARBALL_METADATA_BYTES = 1024 * 1024; // 1 MiB
+const TAR_BLOCK_SIZE = 512;
+
+/**
+ * Reads and parses `package/package.json` from a gzipped `.tgz` npm tarball without
+ * extracting any files to disk or invoking external shell commands.
+ */
+export async function readPackageJsonFromTgz(
+  tgzPath: string,
+): Promise<{name: string; version: string}> {
+  const fileStream = createReadStream(tgzPath);
+  const gunzip = createGunzip();
+  fileStream.on('error', (err) => gunzip.destroy(err));
+  fileStream.pipe(gunzip);
+
+  const headerBuf = Buffer.alloc(TAR_BLOCK_SIZE);
+  let headerOffset = 0;
+  let mode: 'header' | 'collect' | 'skip' = 'header';
+  let remainingDataBytes = 0;
+  let remainingPadBytes = 0;
+  let collectTarget: 'packageJson' | 'pax' | 'gnuLongName' | null = null;
+  let collectedChunks: Buffer[] = [];
+  let paxPath: string | undefined;
+  let paxSize: number | undefined;
+  let gnuLongName: string | undefined;
+
+  try {
+    outer: for await (const rawChunk of gunzip) {
+      const chunk = Buffer.isBuffer(rawChunk) ? rawChunk : Buffer.from(rawChunk);
+      let pos = 0;
+
+      while (pos < chunk.length) {
+        if (mode === 'header') {
+          const toCopy = Math.min(TAR_BLOCK_SIZE - headerOffset, chunk.length - pos);
+          chunk.copy(headerBuf, headerOffset, pos, pos + toCopy);
+          headerOffset += toCopy;
+          pos += toCopy;
+
+          if (headerOffset < TAR_BLOCK_SIZE) {
+            continue;
+          }
+          headerOffset = 0;
+
+          if (headerBuf.every((b) => b === 0)) {
+            break outer;
+          }
+
+          verifyTarHeaderChecksum(headerBuf, tgzPath);
+
+          const typeflag = headerBuf[156];
+          const rawName = readTarString(headerBuf, 0, 100);
+          const magic = headerBuf.subarray(257, 262).toString('ascii');
+          const rawPrefix = magic === 'ustar' ? readTarString(headerBuf, 345, 500) : '';
+          const basePath = rawPrefix ? `${rawPrefix}/${rawName}` : rawName;
+          const headerSize = parseTarSize(headerBuf.subarray(124, 136), tgzPath);
+
+          const isMetadataHeader = typeflag === 0x78 || typeflag === 0x4c || typeflag === 0x67;
+          const entryPath = isMetadataHeader ? basePath : (gnuLongName ?? paxPath ?? basePath);
+          const entrySize = isMetadataHeader ? headerSize : (paxSize ?? headerSize);
+          if (!isMetadataHeader) {
+            paxPath = undefined;
+            paxSize = undefined;
+            gnuLongName = undefined;
+          }
+
+          const padBytes = (TAR_BLOCK_SIZE - (entrySize % TAR_BLOCK_SIZE)) % TAR_BLOCK_SIZE;
+          const normalizedPath = entryPath.replace(/^(?:\.\/)+/, '');
+
+          if (typeflag === 0x78 || typeflag === 0x4c) {
+            if (entrySize === 0) {
+              mode = 'header';
+            } else if (entrySize <= MAX_TARBALL_METADATA_BYTES) {
+              mode = 'collect';
+              collectTarget = typeflag === 0x78 ? 'pax' : 'gnuLongName';
+              collectedChunks = [];
+              remainingDataBytes = entrySize;
+              remainingPadBytes = padBytes;
+            } else {
+              mode = 'skip';
+              remainingDataBytes = entrySize + padBytes;
+            }
+          } else if (
+            (typeflag === 0 || typeflag === 0x30) &&
+            normalizedPath === 'package/package.json'
+          ) {
+            if (entrySize === 0 || entrySize > MAX_TARBALL_METADATA_BYTES) {
+              throw new Error(
+                `Invalid package/package.json size (${entrySize} bytes) in tarball ${tgzPath}.`,
+              );
+            }
+            mode = 'collect';
+            collectTarget = 'packageJson';
+            collectedChunks = [];
+            remainingDataBytes = entrySize;
+            remainingPadBytes = padBytes;
+          } else {
+            const totalSkip = entrySize + padBytes;
+            if (totalSkip > 0) {
+              mode = 'skip';
+              remainingDataBytes = totalSkip;
+            }
+          }
+        } else if (mode === 'collect') {
+          const toRead = Math.min(remainingDataBytes, chunk.length - pos);
+          collectedChunks.push(Buffer.from(chunk.subarray(pos, pos + toRead)));
+          pos += toRead;
+          remainingDataBytes -= toRead;
+
+          if (remainingDataBytes === 0) {
+            const payload = Buffer.concat(collectedChunks);
+            const target = collectTarget;
+            collectedChunks = [];
+            collectTarget = null;
+
+            if (target === 'packageJson') {
+              const parsed = JSON.parse(payload.toString('utf8')) as {
+                name?: unknown;
+                version?: unknown;
+              };
+              if (typeof parsed.name !== 'string' || typeof parsed.version !== 'string') {
+                throw new Error(
+                  `Invalid package/package.json in tarball ${tgzPath}: expected string "name" and "version".`,
+                );
+              }
+              return {name: parsed.name, version: parsed.version};
+            }
+            if (target === 'pax') {
+              const pax = parsePaxHeaders(payload);
+              if (pax.path !== undefined) {
+                paxPath = pax.path;
+              }
+              if (pax.size !== undefined) {
+                paxSize = pax.size;
+              }
+            } else if (target === 'gnuLongName') {
+              gnuLongName = payload.toString('utf8').replace(/\0+$/, '');
+            }
+
+            if (remainingPadBytes > 0) {
+              mode = 'skip';
+              remainingDataBytes = remainingPadBytes;
+              remainingPadBytes = 0;
+            } else {
+              mode = 'header';
+            }
+          }
+        } else {
+          const toSkip = Math.min(remainingDataBytes, chunk.length - pos);
+          pos += toSkip;
+          remainingDataBytes -= toSkip;
+          if (remainingDataBytes === 0) {
+            mode = 'header';
+          }
+        }
+      }
+    }
+  } finally {
+    fileStream.destroy();
+    gunzip.destroy();
+  }
+
+  throw new Error(`Tarball ${tgzPath} does not contain package/package.json.`);
+}
+
+/** Reads a null-terminated UTF-8 string from a tar header slice. */
+function readTarString(buf: Buffer, start: number, end: number): string {
+  const slice = buf.subarray(start, end);
+  const nullIdx = slice.indexOf(0);
+  return slice.subarray(0, nullIdx === -1 ? slice.length : nullIdx).toString('utf8');
+}
+
+/** Verifies the POSIX tar header checksum to detect corrupt or non-tar inputs. */
+function verifyTarHeaderChecksum(header: Buffer, tgzPath: string): void {
+  const rawChecksum = readTarString(header, 148, 156).trim();
+  const expected = parseInt(rawChecksum, 8);
+  if (!Number.isFinite(expected)) {
+    throw new Error(`Invalid tar header checksum in tarball ${tgzPath}.`);
+  }
+  let unsignedSum = 0;
+  let signedSum = 0;
+  for (let i = 0; i < TAR_BLOCK_SIZE; i++) {
+    const byte = i >= 148 && i < 156 ? 0x20 : header[i];
+    unsignedSum += byte;
+    signedSum += byte < 128 ? byte : byte - 256;
+  }
+  if (unsignedSum !== expected && signedSum !== expected) {
+    throw new Error(`Corrupt tar header checksum in tarball ${tgzPath}.`);
+  }
+}
+
+/** Parses a POSIX octal or GNU base-256 tar entry size field. */
+function parseTarSize(field: Buffer, tgzPath: string): number {
+  if ((field[0] & 0x80) !== 0) {
+    // GNU base-256 big-endian unsigned integer (high bit indicates binary encoding).
+    if ((field[0] & 0x40) !== 0) {
+      throw new Error(`Negative tar entry size in tarball ${tgzPath}.`);
+    }
+    let size = field[0] & 0x7f;
+    for (let i = 1; i < field.length; i++) {
+      size = size * 256 + field[i];
+      if (!Number.isSafeInteger(size)) {
+        throw new Error(`Tar entry size overflow in tarball ${tgzPath}.`);
+      }
+    }
+    return size;
+  }
+
+  const str = readTarString(field, 0, field.length).trim();
+  if (str === '') {
+    return 0;
+  }
+  const size = parseInt(str, 8);
+  if (!Number.isSafeInteger(size) || size < 0) {
+    throw new Error(`Invalid tar entry size "${str}" in tarball ${tgzPath}.`);
+  }
+  return size;
+}
+
+/** Parses PAX extended header records (`<len> <key>=<value>\n`) for `path` and `size`. */
+function parsePaxHeaders(payload: Buffer): {path?: string; size?: number} {
+  const result: {path?: string; size?: number} = {};
+  let offset = 0;
+  while (offset < payload.length) {
+    const spaceIdx = payload.indexOf(0x20, offset);
+    if (spaceIdx === -1) {
+      break;
+    }
+    const recordLen = parseInt(payload.subarray(offset, spaceIdx).toString('ascii'), 10);
+    if (!Number.isSafeInteger(recordLen) || recordLen <= 0 || offset + recordLen > payload.length) {
+      break;
+    }
+    const recordEnd = offset + recordLen;
+    const body = payload
+      .subarray(spaceIdx + 1, payload[recordEnd - 1] === 0x0a ? recordEnd - 1 : recordEnd)
+      .toString('utf8');
+    const eqIdx = body.indexOf('=');
+    if (eqIdx !== -1) {
+      const key = body.slice(0, eqIdx);
+      const value = body.slice(eqIdx + 1);
+      if (key === 'path') {
+        result.path = value;
+      } else if (key === 'size') {
+        const parsedSize = Number(value);
+        if (Number.isSafeInteger(parsedSize) && parsedSize >= 0) {
+          result.size = parsedSize;
+        }
+      }
+    }
+    offset = recordEnd;
+  }
+  return result;
 }
 
 /** Replaces all occurrences of a secret in text to prevent accidental log or summary leakage. */

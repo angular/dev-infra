@@ -31,6 +31,7 @@ import {
   assertValidExitGateProject,
   assertValidNpmDistTag,
   buildExitGateNpmrcContent,
+  buildIsolatedNpmEnv,
   createExitGateManifest,
   createManifestFileName,
   ExitGateCommand,
@@ -806,56 +807,106 @@ export abstract class ReleaseAction {
     const projectName = assertValidExitGateProject(this.config.exitGate!.projectName);
     assertValidNpmDistTag(npmDistTag);
 
+    // Read each built package's actual version from its package.json so experimental 0.x
+    // packages are checked and listed in the Exit Gate manifest with their true version.
+    const resolvedPackages: Array<{
+      pkg: BuiltPackageWithInfo;
+      outputPath: string;
+      version: string;
+    }> = [];
+    for (const pkg of builtPackagesWithInfo) {
+      const outputPath = resolve(this.projectDir, pkg.outputPath);
+      const packageJsonPath = join(outputPath, 'package.json');
+      try {
+        const pkgJson = JSON.parse(await fs.readFile(packageJsonPath, 'utf8')) as {
+          name?: unknown;
+          version?: unknown;
+        };
+        if (pkgJson.name !== undefined && pkgJson.name !== pkg.name) {
+          throw new Error(
+            `Package name mismatch in ${packageJsonPath}: expected "${pkg.name}", got "${String(pkgJson.name)}".`,
+          );
+        }
+        const parsedVersion =
+          typeof pkgJson.version === 'string' ? semver.parse(pkgJson.version) : null;
+        if (parsedVersion === null || parsedVersion.format() !== pkgJson.version) {
+          throw new Error(
+            `Invalid SemVer version "${String(pkgJson.version)}" in ${packageJsonPath}.`,
+          );
+        }
+        resolvedPackages.push({pkg, outputPath, version: pkgJson.version});
+      } catch (e) {
+        Log.error(e instanceof Error ? e.message : String(e));
+        Log.error(`  ✘   An error occurred while reading package metadata for "${pkg.name}".`);
+        throw new FatalReleaseActionError();
+      }
+    }
+
     const tempDir = mkdtempSync(join(tmpdir(), 'ng-dev-exit-gate-'));
 
     try {
       chmodSync(tempDir, 0o700);
 
-      const accessToken = await ExitGateCommand.getAccessToken({useApplicationDefault: true});
-
-      Log.debug(`Cleaning stale Artifact Registry packages for "${projectName}".`);
-      let deletedPackages: string[];
+      let accessToken: string;
       try {
-        deletedPackages = await ExitGateCommand.cleanArtifactRegistryPackages(projectName, {
-          accessToken,
-        });
+        accessToken = await ExitGateCommand.getAccessToken({useApplicationDefault: true});
       } catch (e) {
-        Log.error(redactSecret(String(e), accessToken));
+        Log.error(e instanceof Error ? e.message : String(e));
         Log.error(
-          `  ✘   An error occurred while cleaning stale Artifact Registry packages for "${projectName}".`,
+          `  ✘   An error occurred while obtaining a Google Cloud ADC access token for "${projectName}".`,
+        );
+        Log.error(
+          '      Please ensure you are authenticated via `gcloud auth application-default login`.',
         );
         throw new FatalReleaseActionError();
       }
-      if (deletedPackages?.length) {
-        Log.debug(`Cleaned ${deletedPackages.length} stale Artifact Registry package(s).`);
-      }
 
+      const emptyNpmrcPath = join(tempDir, 'empty.npmrc');
+      writeFileSync(emptyNpmrcPath, '', {mode: 0o600});
       const arNpmrcPath = join(tempDir, 'ar.npmrc');
       writeFileSync(arNpmrcPath, buildExitGateNpmrcContent(projectName, 'EXIT_GATE_AR_TOKEN'), {
         mode: 0o600,
       });
+      const npmCacheDir = join(tempDir, 'npm-cache');
 
       const arRegistryUrl = getExitGateArRegistryUrl(projectName);
-      const publishEnv: NodeJS.ProcessEnv = {
-        ...process.env,
-        NPM_CONFIG_USERCONFIG: arNpmrcPath,
-        EXIT_GATE_AR_TOKEN: accessToken,
-      };
+      const publishEnv = buildIsolatedNpmEnv({
+        userconfigPath: arNpmrcPath,
+        globalconfigPath: emptyNpmrcPath,
+        cacheDir: npmCacheDir,
+        extraEnv: {
+          NPM_CONFIG_PROVENANCE: 'false',
+          EXIT_GATE_AR_TOKEN: accessToken,
+        },
+      });
 
-      for (const pkg of builtPackagesWithInfo) {
-        Log.debug(`Staging "${pkg.name}" to Artifact Registry for OSS Exit Gate.`);
-        const spinner = new Spinner(`Staging "${pkg.name}" to Artifact Registry`);
+      for (const {pkg, outputPath, version: pkgVersion} of resolvedPackages) {
+        Log.debug(`Staging "${pkg.name}@${pkgVersion}" to Artifact Registry for OSS Exit Gate.`);
+        const spinner = new Spinner(`Staging "${pkg.name}@${pkgVersion}" to Artifact Registry`);
 
         try {
-          await NpmCommand.publish(
-            resolve(this.projectDir, pkg.outputPath),
-            npmDistTag,
+          const alreadyStaged = await NpmCommand.checkVersionExists(
+            pkg.name,
+            pkgVersion,
             arRegistryUrl,
             tempDir,
             publishEnv,
           );
+          if (alreadyStaged) {
+            spinner.complete();
+            Log.info(
+              green(
+                `  ✓   "${pkg.name}@${pkgVersion}" is already staged in Artifact Registry. Reusing existing tarball.`,
+              ),
+            );
+            continue;
+          }
+
+          await NpmCommand.publish(outputPath, npmDistTag, arRegistryUrl, tempDir, publishEnv);
           spinner.complete();
-          Log.info(green(`  ✓   Successfully staged "${pkg.name}" to Artifact Registry.`));
+          Log.info(
+            green(`  ✓   Successfully staged "${pkg.name}@${pkgVersion}" to Artifact Registry.`),
+          );
         } catch (e) {
           spinner.complete();
           Log.error(redactSecret(String(e), accessToken));
@@ -864,7 +915,13 @@ export abstract class ReleaseAction {
         }
       }
 
-      const manifest = createExitGateManifest(npmDistTag);
+      const manifest = createExitGateManifest(
+        npmDistTag,
+        resolvedPackages.map(({pkg, version: pkgVersion}) => ({
+          name: pkg.name,
+          version: pkgVersion,
+        })),
+      );
       const manifestFileName = createManifestFileName(version, releaseSha);
       const localManifestPath = join(tempDir, manifestFileName);
       writeFileSync(localManifestPath, `${JSON.stringify(manifest, null, 2)}\n`, {mode: 0o600});
