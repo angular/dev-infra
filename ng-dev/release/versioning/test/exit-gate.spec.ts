@@ -15,6 +15,7 @@ import {
   assertValidExitGateProject,
   assertValidNpmDistTag,
   buildExitGateNpmrcContent,
+  buildIsolatedNpmEnv,
   createExitGateManifest,
   createManifestFileName,
   EXIT_GATE_AR_HOST,
@@ -258,18 +259,113 @@ describe('OSS Exit Gate helpers', () => {
     });
   });
 
+  describe('buildIsolatedNpmEnv', () => {
+    it('should strip all case-insensitive npm_config_* vars and set isolated npm config vars', () => {
+      const baseEnv: NodeJS.ProcessEnv = {
+        PATH: '/usr/bin',
+        HOME: '/home/test',
+        HTTPS_PROXY: 'https://proxy.example.com',
+        NPM_CONFIG_PROVENANCE: 'true',
+        npm_config_provenance: 'true',
+        NPM_CONFIG_REGISTRY: 'https://evil.example.com/',
+        npm_config_userconfig: '/home/test/.npmrc',
+        NPM_CONFIG_USERCONFIG: '/other/.npmrc',
+        'npm_config_@angular:registry': 'https://scoped.example.com/',
+        Npm_Config_Dry_Run: 'true',
+      };
+
+      const result = buildIsolatedNpmEnv({
+        userconfigPath: '/tmp/ar.npmrc',
+        globalconfigPath: '/tmp/empty.npmrc',
+        cacheDir: '/tmp/npm-cache',
+        extraEnv: {
+          NPM_CONFIG_PROVENANCE: 'false',
+          EXIT_GATE_AR_TOKEN: 'secret-token',
+        },
+        baseEnv,
+      });
+
+      expect(result).toEqual({
+        PATH: '/usr/bin',
+        HOME: '/home/test',
+        HTTPS_PROXY: 'https://proxy.example.com',
+        NPM_CONFIG_USERCONFIG: '/tmp/ar.npmrc',
+        NPM_CONFIG_GLOBALCONFIG: '/tmp/empty.npmrc',
+        NPM_CONFIG_CACHE: '/tmp/npm-cache',
+        NPM_CONFIG_PROVENANCE: 'false',
+        EXIT_GATE_AR_TOKEN: 'secret-token',
+      });
+      // Must not mutate the original baseEnv.
+      expect(baseEnv['NPM_CONFIG_PROVENANCE']).toBe('true');
+      expect(baseEnv['npm_config_userconfig']).toBe('/home/test/.npmrc');
+      expect(baseEnv['EXIT_GATE_AR_TOKEN']).toBeUndefined();
+    });
+
+    it('should omit optional globalconfig and cache vars when not provided', () => {
+      const result = buildIsolatedNpmEnv({
+        userconfigPath: '/tmp/empty.npmrc',
+        baseEnv: {
+          PATH: '/usr/bin',
+          npm_config_userconfig: '/home/test/.npmrc',
+          NPM_CONFIG_REGISTRY: 'https://override.example.com/',
+        },
+      });
+
+      expect(result).toEqual({
+        PATH: '/usr/bin',
+        NPM_CONFIG_USERCONFIG: '/tmp/empty.npmrc',
+      });
+    });
+  });
+
   describe('createExitGateManifest', () => {
-    it('should create a publishing manifest for valid dist-tags', () => {
-      expect(createExitGateManifest('latest')).toEqual({
-        publish_all: true,
+    it('should create an explicit publishing_groups manifest grouped by npm scope and unscoped packages', () => {
+      expect(
+        createExitGateManifest('latest', [
+          {name: '@angular/core', version: '20.1.0'},
+          {name: '@angular/common', version: '20.1.0'},
+          {name: '@experimental/pkg', version: '0.2001.0'},
+          {name: 'rules_angular', version: '20.1.0'},
+          {name: 'rules_browsers', version: '20.1.0'},
+        ]),
+      ).toEqual({
+        publish_all: false,
+        publishing_groups: [
+          {
+            namespace: '@angular',
+            packages: [
+              {name: 'core', version: '20.1.0'},
+              {name: 'common', version: '20.1.0'},
+            ],
+          },
+          {
+            namespace: '@experimental',
+            packages: [{name: 'pkg', version: '0.2001.0'}],
+          },
+          {
+            packages: [
+              {name: 'rules_angular', version: '20.1.0'},
+              {name: 'rules_browsers', version: '20.1.0'},
+            ],
+          },
+        ],
         registry_config: {
           npm: {
             tags: ['latest'],
           },
         },
       });
-      expect(createExitGateManifest('v19-lts')).toEqual({
-        publish_all: true,
+
+      expect(
+        createExitGateManifest('v19-lts', [{name: '@angular/core', version: '19.2.3'}]),
+      ).toEqual({
+        publish_all: false,
+        publishing_groups: [
+          {
+            namespace: '@angular',
+            packages: [{name: 'core', version: '19.2.3'}],
+          },
+        ],
         registry_config: {
           npm: {
             tags: ['v19-lts'],
@@ -278,8 +374,57 @@ describe('OSS Exit Gate helpers', () => {
       });
     });
 
+    it('should omit the namespace property on unscoped package groups', () => {
+      const manifest = createExitGateManifest('next', [{name: 'ng-dev', version: '20.1.0-next.0'}]);
+      expect('namespace' in manifest.publishing_groups[0]).toBe(false);
+    });
+
     it('should reject invalid dist-tags', () => {
-      expect(() => createExitGateManifest('arbitrary-tag')).toThrowError(/Invalid NPM dist-tag/);
+      expect(() =>
+        createExitGateManifest('arbitrary-tag', [{name: '@angular/core', version: '20.1.0'}]),
+      ).toThrowError(/Invalid NPM dist-tag/);
+    });
+
+    it('should reject empty package lists', () => {
+      expect(() => createExitGateManifest('latest', [])).toThrowError(
+        /requires at least one package/,
+      );
+    });
+
+    it('should reject invalid npm package names', () => {
+      const invalidNames = [
+        '',
+        '@angular',
+        '@angular/',
+        '@angular/core/sub',
+        '@Angular/core',
+        '../evil',
+        'angular core',
+        'UPPERCASE',
+      ];
+      for (const name of invalidNames) {
+        expect(() => createExitGateManifest('latest', [{name, version: '20.1.0'}])).toThrowError(
+          /Invalid NPM package name/,
+        );
+      }
+    });
+
+    it('should reject invalid or non-normalized SemVer package versions', () => {
+      const invalidVersions = ['', 'v20.1.0', '20.1', 'not-semver', ' 20.1.0 ', '../20.1.0'];
+      for (const version of invalidVersions) {
+        expect(() =>
+          createExitGateManifest('latest', [{name: '@angular/core', version}]),
+        ).toThrowError(/Invalid SemVer version/);
+      }
+    });
+
+    it('should reject duplicate packages', () => {
+      expect(() =>
+        createExitGateManifest('latest', [
+          {name: '@angular/core', version: '20.1.0'},
+          {name: '@angular/core', version: '20.1.0'},
+        ]),
+      ).toThrowError(/Duplicate package "@angular\/core"/);
     });
   });
 
@@ -482,178 +627,6 @@ describe('OSS Exit Gate helpers', () => {
         spyOn(ChildProcess, 'spawnInteractive').and.rejectWith(1);
 
         await expectAsync(ExitGateCommand.startInteractiveAdcLogin()).toBeRejectedWith(1);
-      });
-    });
-
-    describe('cleanArtifactRegistryPackages', () => {
-      beforeEach(() => {
-        spyOn(Log, 'debug');
-        spyOn(Log, 'info');
-      });
-
-      it('should return an empty array and perform no deletes when the repo is empty', async () => {
-        const spawnSpy = spyOn(ChildProcess, 'spawn').and.resolveTo({
-          stdout: '\n  \n',
-          stderr: '',
-          status: 0,
-        });
-
-        const deleted = await ExitGateCommand.cleanArtifactRegistryPackages('angular');
-
-        expect(deleted).toEqual([]);
-        expect(spawnSpy).toHaveBeenCalledTimes(1);
-        expect(spawnSpy).toHaveBeenCalledWith(
-          'gcloud',
-          [
-            'artifacts',
-            'packages',
-            'list',
-            '--project',
-            'oss-exit-gate-prod',
-            '--location',
-            'us',
-            '--repository',
-            'angular--npm',
-            '--format',
-            'value(name)',
-            '--quiet',
-          ],
-          {mode: 'silent'},
-        );
-      });
-
-      it('should delete multiple scoped and unscoped packages sequentially', async () => {
-        const pkg1 =
-          'projects/oss-exit-gate-prod/locations/us/repositories/angular--npm/packages/@angular%2Fcore';
-        const pkg2 =
-          'projects/oss-exit-gate-prod/locations/us/repositories/angular--npm/packages/@angular/common';
-        const pkg3 =
-          'projects/oss-exit-gate-prod/locations/us/repositories/angular--npm/packages/ng-dev';
-
-        const spawnSpy = spyOn(ChildProcess, 'spawn').and.callFake(async (_cmd, args) => {
-          if (args[2] === 'list') {
-            return {stdout: `${pkg1}\r\n${pkg2}\n${pkg3}\n`, stderr: '', status: 0};
-          }
-          return {stdout: '', stderr: '', status: 0};
-        });
-
-        const deleted = await ExitGateCommand.cleanArtifactRegistryPackages('angular');
-
-        expect(deleted).toEqual([pkg1, pkg2, pkg3]);
-        expect(spawnSpy).toHaveBeenCalledTimes(4);
-        expect(spawnSpy.calls.argsFor(1)).toEqual([
-          'gcloud',
-          ['artifacts', 'packages', 'delete', pkg1, '--quiet'],
-          {mode: 'silent'},
-        ]);
-        expect(spawnSpy.calls.argsFor(2)).toEqual([
-          'gcloud',
-          ['artifacts', 'packages', 'delete', pkg2, '--quiet'],
-          {mode: 'silent'},
-        ]);
-        expect(spawnSpy.calls.argsFor(3)).toEqual([
-          'gcloud',
-          ['artifacts', 'packages', 'delete', pkg3, '--quiet'],
-          {mode: 'silent'},
-        ]);
-      });
-
-      it('should pass CLOUDSDK_AUTH_ACCESS_TOKEN via env for list and delete when accessToken is provided', async () => {
-        const pkg1 =
-          'projects/oss-exit-gate-prod/locations/us/repositories/angular--npm/packages/@angular%2Fcore';
-
-        const spawnSpy = spyOn(ChildProcess, 'spawn').and.callFake(async (_cmd, args) => {
-          if (args[2] === 'list') {
-            return {stdout: `${pkg1}\n`, stderr: '', status: 0};
-          }
-          return {stdout: '', stderr: '', status: 0};
-        });
-
-        const deleted = await ExitGateCommand.cleanArtifactRegistryPackages('angular', {
-          accessToken: 'mock-local-adc-token',
-        });
-
-        const expectedSpawnOptions = {
-          mode: 'silent' as const,
-          sensitiveOutput: true,
-          env: {...process.env, CLOUDSDK_AUTH_ACCESS_TOKEN: 'mock-local-adc-token'},
-        };
-
-        expect(deleted).toEqual([pkg1]);
-        expect(spawnSpy).toHaveBeenCalledTimes(2);
-        expect(spawnSpy.calls.argsFor(0)).toEqual([
-          'gcloud',
-          [
-            'artifacts',
-            'packages',
-            'list',
-            '--project',
-            'oss-exit-gate-prod',
-            '--location',
-            'us',
-            '--repository',
-            'angular--npm',
-            '--format',
-            'value(name)',
-            '--quiet',
-          ],
-          expectedSpawnOptions,
-        ]);
-        expect(spawnSpy.calls.argsFor(1)).toEqual([
-          'gcloud',
-          ['artifacts', 'packages', 'delete', pkg1, '--quiet'],
-          expectedSpawnOptions,
-        ]);
-      });
-
-      it('should omit env when options.accessToken is undefined', async () => {
-        const spawnSpy = spyOn(ChildProcess, 'spawn').and.resolveTo({
-          stdout: '',
-          stderr: '',
-          status: 0,
-        });
-
-        await ExitGateCommand.cleanArtifactRegistryPackages('angular', {});
-
-        expect(spawnSpy).toHaveBeenCalledTimes(1);
-        expect(spawnSpy.calls.argsFor(0)[2]).toEqual({mode: 'silent'});
-      });
-
-      it('should reject invalid project names before invoking gcloud', async () => {
-        const spawnSpy = spyOn(ChildProcess, 'spawn');
-
-        await expectAsync(
-          ExitGateCommand.cleanArtifactRegistryPackages('../other'),
-        ).toBeRejectedWithError(/Invalid OSS Exit Gate project name/);
-        expect(spawnSpy).not.toHaveBeenCalled();
-      });
-
-      it('should reject unexpected resource paths and delete nothing', async () => {
-        const validPkg =
-          'projects/oss-exit-gate-prod/locations/us/repositories/angular--npm/packages/@angular%2Fcore';
-        const badPaths = [
-          'projects/oss-exit-gate-prod/locations/us/repositories/other--npm/packages/@angular%2Fcore',
-          'projects/other-project/locations/us/repositories/angular--npm/packages/@angular%2Fcore',
-          'projects/oss-exit-gate-prod/locations/us/repositories/angular--npm/packages/',
-          'projects/oss-exit-gate-prod/locations/us/repositories/angular--npm/packages/@angular core',
-          'projects/oss-exit-gate-prod/locations/us/repositories/angular--npm/packages/../other',
-        ];
-        const spawnSpy = spyOn(ChildProcess, 'spawn');
-
-        for (const badPath of badPaths) {
-          spawnSpy.calls.reset();
-          spawnSpy.and.resolveTo({
-            stdout: `${validPkg}\n${badPath}\n`,
-            stderr: '',
-            status: 0,
-          });
-
-          await expectAsync(
-            ExitGateCommand.cleanArtifactRegistryPackages('angular'),
-          ).toBeRejectedWithError(/Unexpected Artifact Registry package resource name/);
-          // Only the `list` invocation should have run; no `delete` calls should occur.
-          expect(spawnSpy).toHaveBeenCalledTimes(1);
-        }
       });
     });
 

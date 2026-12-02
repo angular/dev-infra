@@ -6,7 +6,7 @@
  * found in the LICENSE file at https://angular.io/license
  */
 
-import {existsSync, readFileSync, writeFileSync} from 'fs';
+import {existsSync, mkdirSync, readFileSync, writeFileSync} from 'fs';
 import {join, resolve} from 'path';
 import semver from 'semver';
 
@@ -28,6 +28,7 @@ import {
   ExitGateCommand,
   getExitGateArRegistryUrl,
 } from '../../versioning/exit-gate.js';
+import {createExperimentalSemver} from '../../versioning/experimental-versions.js';
 import {NpmCommand} from '../../versioning/npm-command.js';
 import {ReleaseTrain} from '../../versioning/release-trains.js';
 import {actions} from '../actions/index.js';
@@ -256,14 +257,31 @@ describe('common release action logic', () => {
       );
     });
 
+    function writeBuiltPackageJsonFiles(
+      projectDir: string,
+      packages: Array<{name: string; outputPath: string; experimental?: boolean}>,
+      releaseVersion: semver.SemVer,
+    ) {
+      const experimentalVersion = createExperimentalSemver(releaseVersion).format();
+      for (const pkg of packages) {
+        const pkgDir = resolve(projectDir, pkg.outputPath);
+        mkdirSync(pkgDir, {recursive: true});
+        const pkgVersion = pkg.experimental ? experimentalVersion : releaseVersion.format();
+        writeFileSync(
+          join(pkgDir, 'package.json'),
+          JSON.stringify({name: pkg.name, version: pkgVersion}),
+        );
+      }
+    }
+
     it('should publish via OSS Exit Gate when exitGate is configured', async () => {
-      const {repo, instance, releaseConfig, builtPackagesWithInfo} = setupReleaseActionForTesting(
-        DelegateTestAction,
-        baseReleaseTrains,
-      );
+      const {repo, instance, releaseConfig, projectDir, builtPackagesWithInfo} =
+        setupReleaseActionForTesting(DelegateTestAction, baseReleaseTrains);
       const {version, branchName} = baseReleaseTrains.next;
       const tagName = version.format();
       const releaseSha = 'deadbeef1234567890abcdef1234567890abcdef';
+
+      writeBuiltPackageJsonFiles(projectDir, builtPackagesWithInfo, version);
 
       repo
         .expectBranchRequest(branchName, {
@@ -279,7 +297,6 @@ describe('common release action logic', () => {
       const getAccessTokenSpy = spyOn(ExitGateCommand, 'getAccessToken').and.resolveTo(
         'fake-adc-token',
       );
-      const cleanArSpy = spyOn(ExitGateCommand, 'cleanArtifactRegistryPackages').and.resolveTo([]);
 
       let capturedTempDir: string | undefined;
       let capturedNpmrcContent: string | undefined;
@@ -312,23 +329,37 @@ describe('common release action logic', () => {
       );
 
       expect(getAccessTokenSpy).toHaveBeenCalledOnceWith({useApplicationDefault: true});
-      expect(cleanArSpy).toHaveBeenCalledOnceWith('angular', {accessToken: 'fake-adc-token'});
 
       expect(capturedTempDir).toBeDefined();
       expect(capturedNpmrcContent).toBe(buildExitGateNpmrcContent('angular', 'EXIT_GATE_AR_TOKEN'));
 
       const expectedArRegistryUrl = getExitGateArRegistryUrl('angular');
+      const expectedEnvMatcher = jasmine.objectContaining({
+        NPM_CONFIG_USERCONFIG: join(capturedTempDir!, 'ar.npmrc'),
+        NPM_CONFIG_GLOBALCONFIG: join(capturedTempDir!, 'empty.npmrc'),
+        NPM_CONFIG_CACHE: join(capturedTempDir!, 'npm-cache'),
+        NPM_CONFIG_PROVENANCE: 'false',
+        EXIT_GATE_AR_TOKEN: 'fake-adc-token',
+      });
+      const experimentalVersion = createExperimentalSemver(version).format();
+
+      expect(NpmCommand.checkVersionExists).toHaveBeenCalledTimes(testReleasePackages.length);
       expect(NpmCommand.publish).toHaveBeenCalledTimes(testReleasePackages.length);
       for (const pkg of testReleasePackages) {
+        const expectedVersion = pkg.experimental ? experimentalVersion : version.format();
+        expect(NpmCommand.checkVersionExists).toHaveBeenCalledWith(
+          pkg.name,
+          expectedVersion,
+          expectedArRegistryUrl,
+          capturedTempDir,
+          expectedEnvMatcher,
+        );
         expect(NpmCommand.publish).toHaveBeenCalledWith(
           resolve(testTmpDir, `${testTmpDir}/dist/${pkg.name}`),
           'latest',
           expectedArRegistryUrl,
           capturedTempDir,
-          jasmine.objectContaining({
-            NPM_CONFIG_USERCONFIG: join(capturedTempDir!, 'ar.npmrc'),
-            EXIT_GATE_AR_TOKEN: 'fake-adc-token',
-          }),
+          expectedEnvMatcher,
         );
       }
 
@@ -339,7 +370,15 @@ describe('common release action logic', () => {
       expect(uploadedFileName).toMatch(/^manifest-10\.1\.0-next\.0-deadbeef-\d+\.json$/);
       expect(uploadedLocalPath).toBe(join(capturedTempDir!, uploadedFileName));
       expect(uploadedOptions).toEqual({accessToken: 'fake-adc-token'});
-      expect(JSON.parse(capturedManifestContent!)).toEqual(createExitGateManifest('latest'));
+      expect(JSON.parse(capturedManifestContent!)).toEqual(
+        createExitGateManifest(
+          'latest',
+          testReleasePackages.map((pkg) => ({
+            name: pkg.name,
+            version: pkg.experimental ? experimentalVersion : version.format(),
+          })),
+        ),
+      );
 
       expect(NpmCommand.deprecate).not.toHaveBeenCalled();
       expect(logWarnSpy).toHaveBeenCalledWith(
@@ -354,6 +393,144 @@ describe('common release action logic', () => {
 
       // Temporary directory containing ar.npmrc and manifest must be cleaned up.
       expect(existsSync(capturedTempDir!)).toBe(false);
+    });
+
+    it('should reuse already-staged packages in Artifact Registry and include them in the manifest', async () => {
+      const {repo, instance, releaseConfig, projectDir, builtPackagesWithInfo} =
+        setupReleaseActionForTesting(DelegateTestAction, baseReleaseTrains);
+      const {version, branchName} = baseReleaseTrains.next;
+      const tagName = version.format();
+      const releaseSha = 'deadbeef1234567890abcdef1234567890abcdef';
+
+      writeBuiltPackageJsonFiles(projectDir, builtPackagesWithInfo, version);
+
+      repo
+        .expectBranchRequest(branchName, {
+          sha: releaseSha,
+          parents: [{sha: 'BEFORE_STAGING_SHA'}],
+          commit: {message: `release: cut the v${version} release`},
+        })
+        .expectTagToBeCreated(tagName, releaseSha)
+        .expectReleaseToBeCreated(version.toString(), tagName, true);
+
+      releaseConfig.exitGate = {projectName: 'angular'};
+
+      spyOn(ExitGateCommand, 'getAccessToken').and.resolveTo('fake-adc-token');
+      (NpmCommand.checkVersionExists as jasmine.Spy).and.callFake(
+        async (pkgName: string) => pkgName === '@angular/pkg1',
+      );
+
+      let capturedManifestContent: string | undefined;
+      spyOn(ExitGateCommand, 'uploadManifest').and.callFake(
+        async (localPath: string, _projectName: string, manifestFileName: string) => {
+          capturedManifestContent = readFileSync(localPath, 'utf8');
+          return `gs://oss-exit-gate-prod-projects-bucket/angular/npm/manifests/${manifestFileName}`;
+        },
+      );
+
+      await instance.testPublish(
+        builtPackagesWithInfo,
+        version,
+        branchName,
+        'BEFORE_STAGING_SHA',
+        'latest',
+      );
+
+      // @angular/pkg1 is already staged in AR so only the remaining 3 packages are published.
+      expect(NpmCommand.publish).toHaveBeenCalledTimes(testReleasePackages.length - 1);
+      expect(NpmCommand.publish).not.toHaveBeenCalledWith(
+        resolve(projectDir, `${testTmpDir}/dist/@angular/pkg1`),
+        jasmine.any(String),
+        jasmine.any(String),
+        jasmine.any(String),
+        jasmine.anything(),
+      );
+
+      // All packages (including the reused @angular/pkg1) must be listed in publishing_groups.
+      const experimentalVersion = createExperimentalSemver(version).format();
+      expect(JSON.parse(capturedManifestContent!)).toEqual(
+        createExitGateManifest(
+          'latest',
+          testReleasePackages.map((pkg) => ({
+            name: pkg.name,
+            version: pkg.experimental ? experimentalVersion : version.format(),
+          })),
+        ),
+      );
+    });
+
+    it('should strip ambient npm_config_* env vars and force NPM_CONFIG_PROVENANCE=false in Exit Gate mode', async () => {
+      const {repo, instance, releaseConfig, projectDir, builtPackagesWithInfo} =
+        setupReleaseActionForTesting(DelegateTestAction, baseReleaseTrains);
+      const {version, branchName} = baseReleaseTrains.next;
+      const tagName = version.format();
+      const releaseSha = 'deadbeef1234567890abcdef1234567890abcdef';
+
+      writeBuiltPackageJsonFiles(projectDir, builtPackagesWithInfo, version);
+
+      repo
+        .expectBranchRequest(branchName, {
+          sha: releaseSha,
+          parents: [{sha: 'BEFORE_STAGING_SHA'}],
+          commit: {message: `release: cut the v${version} release`},
+        })
+        .expectTagToBeCreated(tagName, releaseSha)
+        .expectReleaseToBeCreated(version.toString(), tagName, true);
+
+      releaseConfig.exitGate = {projectName: 'angular'};
+
+      spyOn(ExitGateCommand, 'getAccessToken').and.resolveTo('fake-adc-token');
+      spyOn(ExitGateCommand, 'uploadManifest').and.resolveTo('gs://fake/manifest.json');
+
+      const savedEnv = {
+        NPM_CONFIG_PROVENANCE: process.env['NPM_CONFIG_PROVENANCE'],
+        NPM_CONFIG_REGISTRY: process.env['NPM_CONFIG_REGISTRY'],
+        npm_config_userconfig: process.env['npm_config_userconfig'],
+      };
+      process.env['NPM_CONFIG_PROVENANCE'] = 'true';
+      process.env['NPM_CONFIG_REGISTRY'] = 'https://evil-override.example.com/';
+      process.env['npm_config_userconfig'] = '/tmp/ambient/.npmrc';
+
+      let capturedEnv: NodeJS.ProcessEnv | undefined;
+      (NpmCommand.publish as jasmine.Spy).and.callFake(
+        async (
+          _pkgPath: string,
+          _distTag: string,
+          _registry: string,
+          _cwd?: string,
+          env?: NodeJS.ProcessEnv,
+        ) => {
+          capturedEnv = env;
+        },
+      );
+
+      try {
+        await instance.testPublish(
+          builtPackagesWithInfo,
+          version,
+          branchName,
+          'BEFORE_STAGING_SHA',
+          'latest',
+        );
+
+        expect(capturedEnv).toBeDefined();
+        expect(capturedEnv!['NPM_CONFIG_PROVENANCE']).toBe('false');
+        expect(capturedEnv!['NPM_CONFIG_REGISTRY']).toBeUndefined();
+        expect(capturedEnv!['npm_config_userconfig']).toBeUndefined();
+        expect(capturedEnv!['NPM_CONFIG_USERCONFIG']).toMatch(/ar\.npmrc$/);
+        expect(capturedEnv!['NPM_CONFIG_GLOBALCONFIG']).toMatch(/empty\.npmrc$/);
+        // Original process.env must remain untouched.
+        expect(process.env['NPM_CONFIG_PROVENANCE']).toBe('true');
+        expect(process.env['npm_config_userconfig']).toBe('/tmp/ambient/.npmrc');
+      } finally {
+        for (const [key, value] of Object.entries(savedEnv)) {
+          if (value !== undefined) {
+            process.env[key] = value;
+          } else {
+            delete process.env[key];
+          }
+        }
+      }
     });
 
     it('should resolve relative package outputPath against projectDir in Exit Gate mode', async () => {
@@ -375,7 +552,6 @@ describe('common release action logic', () => {
       releaseConfig.exitGate = {projectName: 'angular'};
 
       spyOn(ExitGateCommand, 'getAccessToken').and.resolveTo('fake-adc-token');
-      spyOn(ExitGateCommand, 'cleanArtifactRegistryPackages').and.resolveTo([]);
       spyOn(ExitGateCommand, 'uploadManifest').and.resolveTo('gs://fake/manifest.json');
 
       const relativeBuiltPackages = [
@@ -384,6 +560,7 @@ describe('common release action logic', () => {
           outputPath: './dist/relative-pkg',
         },
       ];
+      writeBuiltPackageJsonFiles(projectDir, relativeBuiltPackages, version);
 
       await instance.testPublish(
         relativeBuiltPackages,
@@ -398,18 +575,77 @@ describe('common release action logic', () => {
         'latest',
         getExitGateArRegistryUrl('angular'),
         jasmine.any(String),
-        jasmine.objectContaining({EXIT_GATE_AR_TOKEN: 'fake-adc-token'}),
+        jasmine.objectContaining({
+          EXIT_GATE_AR_TOKEN: 'fake-adc-token',
+          NPM_CONFIG_PROVENANCE: 'false',
+        }),
       );
     });
 
-    it('should clean up temp directory, redact token, and throw FatalReleaseActionError if AR staging fails', async () => {
-      const {repo, instance, releaseConfig, builtPackagesWithInfo} = setupReleaseActionForTesting(
-        DelegateTestAction,
-        baseReleaseTrains,
-      );
+    it('should log a formatted error and throw FatalReleaseActionError if getAccessToken fails', async () => {
+      const {repo, instance, releaseConfig, projectDir, builtPackagesWithInfo} =
+        setupReleaseActionForTesting(DelegateTestAction, baseReleaseTrains);
       const {version, branchName} = baseReleaseTrains.next;
       const tagName = version.format();
       const releaseSha = 'deadbeef1234567890abcdef1234567890abcdef';
+
+      writeBuiltPackageJsonFiles(projectDir, builtPackagesWithInfo, version);
+
+      repo
+        .expectBranchRequest(branchName, {
+          sha: releaseSha,
+          parents: [{sha: 'BEFORE_STAGING_SHA'}],
+          commit: {message: `release: cut the v${version} release`},
+        })
+        .expectTagToBeCreated(tagName, releaseSha)
+        .expectReleaseToBeCreated(version.toString(), tagName, true);
+
+      releaseConfig.exitGate = {projectName: 'angular'};
+
+      spyOn(ExitGateCommand, 'getAccessToken').and.rejectWith(
+        new Error(
+          'Failed to obtain GCP access token via "gcloud auth application-default print-access-token" (code: 1).',
+        ),
+      );
+      const uploadManifestSpy = spyOn(ExitGateCommand, 'uploadManifest');
+      const logErrorSpy = spyOn(Log, 'error');
+
+      await expectAsync(
+        instance.testPublish(
+          builtPackagesWithInfo,
+          version,
+          branchName,
+          'BEFORE_STAGING_SHA',
+          'latest',
+        ),
+      ).toBeRejectedWithError(FatalReleaseActionError);
+
+      expect(NpmCommand.checkVersionExists).not.toHaveBeenCalled();
+      expect(NpmCommand.publish).not.toHaveBeenCalled();
+      expect(uploadManifestSpy).not.toHaveBeenCalled();
+      expect(logErrorSpy).toHaveBeenCalledWith(
+        'Failed to obtain GCP access token via "gcloud auth application-default print-access-token" (code: 1).',
+      );
+      expect(logErrorSpy).toHaveBeenCalledWith(
+        jasmine.stringContaining(
+          'An error occurred while obtaining a Google Cloud ADC access token',
+        ),
+      );
+      for (const callArgs of logErrorSpy.calls.allArgs()) {
+        for (const arg of callArgs) {
+          expect(arg instanceof Error).toBe(false);
+        }
+      }
+    });
+
+    it('should clean up temp directory, redact token, and throw FatalReleaseActionError if AR staging fails', async () => {
+      const {repo, instance, releaseConfig, projectDir, builtPackagesWithInfo} =
+        setupReleaseActionForTesting(DelegateTestAction, baseReleaseTrains);
+      const {version, branchName} = baseReleaseTrains.next;
+      const tagName = version.format();
+      const releaseSha = 'deadbeef1234567890abcdef1234567890abcdef';
+
+      writeBuiltPackageJsonFiles(projectDir, builtPackagesWithInfo, version);
 
       repo
         .expectBranchRequest(branchName, {
@@ -423,7 +659,6 @@ describe('common release action logic', () => {
       releaseConfig.exitGate = {projectName: 'angular'};
 
       spyOn(ExitGateCommand, 'getAccessToken').and.resolveTo('fake-adc-token');
-      spyOn(ExitGateCommand, 'cleanArtifactRegistryPackages').and.resolveTo([]);
       const uploadManifestSpy = spyOn(ExitGateCommand, 'uploadManifest').and.resolveTo('gs://fake');
       const logErrorSpy = spyOn(Log, 'error');
 

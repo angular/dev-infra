@@ -29,17 +29,61 @@ const AUTH_TOKEN_ENV_VAR_NAME_REGEX = /^[A-Z_][A-Z0-9_]*$/;
 const COMMIT_SHA_REGEX = /^[0-9a-fA-F]{7,40}$/;
 const SINGLE_LINE_NO_WHITESPACE_REGEX = /^[^\s\r\n]+$/;
 const GLOB_CHAR_REGEX = /[*?[\]]/;
+const SCOPED_NPM_PACKAGE_NAME_REGEX = /^(@[a-z0-9-~][a-z0-9-._~]*)\/([a-z0-9-~][a-z0-9-._~]*)$/;
+const UNSCOPED_NPM_PACKAGE_NAME_REGEX = /^[a-z0-9-~][a-z0-9-._~]*$/;
+const MAX_NPM_PACKAGE_NAME_LENGTH = 214;
 
 const GCLOUD_NOT_FOUND_ERROR_MESSAGE =
   'Failed to execute "gcloud". Please ensure the Google Cloud SDK is installed and available in your PATH.';
 
+/** Full npm package name and exact SemVer version to include in an Exit Gate manifest. */
+export interface ExitGatePackageSpec {
+  /** Full npm package name (e.g. `@angular/core` or `rules_angular`). */
+  name: string;
+  /** Exact SemVer version of the package (e.g. `20.1.0` or `0.2001.0`). */
+  version: string;
+}
+
+/** Package entry within an OSS Exit Gate manifest publishing group. */
+export interface ExitGatePublishingPackage {
+  name: string;
+  version: string;
+}
+
+/** Publishing group of packages sharing an optional npm scope namespace. */
+export interface ExitGatePublishingGroup {
+  /** npm scope including the leading `@` (e.g. `@angular`). Omitted for unscoped packages. */
+  namespace?: string;
+  packages: ExitGatePublishingPackage[];
+}
+
 export interface ExitGatePublishingManifest {
-  publish_all: boolean;
+  publish_all: false;
+  publishing_groups: ExitGatePublishingGroup[];
   registry_config: {
     npm: {
       tags: string[];
     };
   };
+}
+
+export interface IsolatedNpmEnvOptions {
+  /** Path to the isolated user `.npmrc` file (`NPM_CONFIG_USERCONFIG`). */
+  userconfigPath: string;
+  /**
+   * Optional path to an empty `.npmrc` file for `NPM_CONFIG_GLOBALCONFIG` to prevent
+   * system-level `/etc/npmrc` settings from leaking into isolated npm commands.
+   */
+  globalconfigPath?: string;
+  /**
+   * Optional ephemeral npm cache directory (`NPM_CONFIG_CACHE`) so metadata lookups
+   * do not read stale cache entries across retries.
+   */
+  cacheDir?: string;
+  /** Additional environment variables to set after stripping ambient `npm_config_*` vars. */
+  extraEnv?: NodeJS.ProcessEnv;
+  /** Base environment to clone from (defaults to `process.env`). */
+  baseEnv?: NodeJS.ProcessEnv;
 }
 
 export interface ExitGateAccessTokenOptions {
@@ -133,11 +177,111 @@ export function buildExitGateNpmrcContent(
   );
 }
 
-/** Creates an OSS Exit Gate publishing manifest for the given NPM dist-tag. */
-export function createExitGateManifest(npmDistTag: string): ExitGatePublishingManifest {
+/**
+ * Builds a cloned environment for isolated `npm` invocations by stripping all ambient
+ * `npm_config_*` variables (case-insensitive) and setting explicit isolated npm config
+ * environment variables.
+ */
+export function buildIsolatedNpmEnv(options: IsolatedNpmEnvOptions): NodeJS.ProcessEnv {
+  const baseEnv = options.baseEnv ?? process.env;
+  const env: NodeJS.ProcessEnv = {};
+  for (const [key, value] of Object.entries(baseEnv)) {
+    if (value !== undefined && !/^npm_config_/i.test(key)) {
+      env[key] = value;
+    }
+  }
+
+  env['NPM_CONFIG_USERCONFIG'] = options.userconfigPath;
+  if (options.globalconfigPath !== undefined) {
+    env['NPM_CONFIG_GLOBALCONFIG'] = options.globalconfigPath;
+  }
+  if (options.cacheDir !== undefined) {
+    env['NPM_CONFIG_CACHE'] = options.cacheDir;
+  }
+  if (options.extraEnv !== undefined) {
+    for (const [key, value] of Object.entries(options.extraEnv)) {
+      if (value !== undefined) {
+        env[key] = value;
+      }
+    }
+  }
+  return env;
+}
+
+/**
+ * Splits and validates an npm package name into its optional `@scope` namespace and bare name.
+ */
+function splitNpmPackageName(packageName: string): {namespace?: string; name: string} {
+  if (
+    typeof packageName !== 'string' ||
+    packageName.length === 0 ||
+    packageName.length > MAX_NPM_PACKAGE_NAME_LENGTH ||
+    packageName.includes('..')
+  ) {
+    throw new Error(`Invalid NPM package name "${String(packageName)}" for Exit Gate manifest.`);
+  }
+
+  if (packageName.startsWith('@')) {
+    const match = SCOPED_NPM_PACKAGE_NAME_REGEX.exec(packageName);
+    if (!match) {
+      throw new Error(`Invalid NPM package name "${packageName}" for Exit Gate manifest.`);
+    }
+    return {namespace: match[1], name: match[2]};
+  }
+
+  if (!UNSCOPED_NPM_PACKAGE_NAME_REGEX.test(packageName)) {
+    throw new Error(`Invalid NPM package name "${packageName}" for Exit Gate manifest.`);
+  }
+  return {name: packageName};
+}
+
+/**
+ * Creates an explicit OSS Exit Gate publishing manifest (`publish_all: false`) for the
+ * given NPM dist-tag and list of built packages, grouped by npm scope namespace.
+ */
+export function createExitGateManifest(
+  npmDistTag: string,
+  packages: readonly ExitGatePackageSpec[],
+): ExitGatePublishingManifest {
   assertValidNpmDistTag(npmDistTag);
+
+  if (!Array.isArray(packages) || packages.length === 0) {
+    throw new Error('Exit Gate publishing manifest requires at least one package.');
+  }
+
+  const seenPackageNames = new Set<string>();
+  const groupsByNamespace = new Map<string | undefined, ExitGatePublishingGroup>();
+
+  for (const pkg of packages) {
+    if (pkg === null || typeof pkg !== 'object') {
+      throw new Error('Invalid package entry provided for Exit Gate publishing manifest.');
+    }
+
+    const {namespace, name} = splitNpmPackageName(pkg.name);
+
+    if (seenPackageNames.has(pkg.name)) {
+      throw new Error(`Duplicate package "${pkg.name}" in Exit Gate publishing manifest.`);
+    }
+    seenPackageNames.add(pkg.name);
+
+    const parsedVersion = typeof pkg.version === 'string' ? semver.parse(pkg.version) : null;
+    if (parsedVersion === null || parsedVersion.format() !== pkg.version) {
+      throw new Error(
+        `Invalid SemVer version "${String(pkg.version)}" for package "${pkg.name}" in Exit Gate manifest.`,
+      );
+    }
+
+    let group = groupsByNamespace.get(namespace);
+    if (group === undefined) {
+      group = namespace !== undefined ? {namespace, packages: []} : {packages: []};
+      groupsByNamespace.set(namespace, group);
+    }
+    group.packages.push({name, version: pkg.version});
+  }
+
   return {
-    publish_all: true,
+    publish_all: false,
+    publishing_groups: Array.from(groupsByNamespace.values()),
     registry_config: {
       npm: {
         tags: [npmDistTag],
@@ -254,86 +398,6 @@ export abstract class ExitGateCommand {
       }
       throw error;
     }
-  }
-
-  /**
-   * Lists and deletes all existing packages from the Exit Gate Artifact Registry staging
-   * repository for the specified project.
-   *
-   * @returns The list of deleted Artifact Registry package resource names.
-   */
-  static async cleanArtifactRegistryPackages(
-    projectName: string,
-    options?: ExitGateGcloudOptions,
-  ): Promise<string[]> {
-    const repo = getExitGateArRepositoryName(projectName);
-    const spawnOptions = buildGcloudSpawnOptions(options);
-
-    let listResult;
-    try {
-      listResult = await ChildProcess.spawn(
-        'gcloud',
-        [
-          'artifacts',
-          'packages',
-          'list',
-          '--project',
-          EXIT_GATE_GCP_PROJECT,
-          '--location',
-          EXIT_GATE_AR_LOCATION,
-          '--repository',
-          repo,
-          '--format',
-          'value(name)',
-          '--quiet',
-        ],
-        spawnOptions,
-      );
-    } catch (error) {
-      if (isEnoentError(error)) {
-        throw new Error(GCLOUD_NOT_FOUND_ERROR_MESSAGE);
-      }
-      throw error;
-    }
-
-    const packageResourceNames = listResult.stdout
-      .split(/\r?\n/)
-      .map((line) => line.trim())
-      .filter((line) => line.length > 0);
-
-    const expectedPrefix = `projects/${EXIT_GATE_GCP_PROJECT}/locations/${EXIT_GATE_AR_LOCATION}/repositories/${repo}/packages/`;
-    for (const pkgResourceName of packageResourceNames) {
-      if (
-        !pkgResourceName.startsWith(expectedPrefix) ||
-        pkgResourceName.length <= expectedPrefix.length ||
-        !SINGLE_LINE_NO_WHITESPACE_REGEX.test(pkgResourceName) ||
-        pkgResourceName.includes('..')
-      ) {
-        throw new Error(
-          `Unexpected Artifact Registry package resource name "${pkgResourceName}". ` +
-            `Expected prefix "${expectedPrefix}".`,
-        );
-      }
-    }
-
-    if (packageResourceNames.length === 0) {
-      Log.debug(`No stale packages found in Artifact Registry repository "${repo}".`);
-      return [];
-    }
-
-    for (const pkgResourceName of packageResourceNames) {
-      Log.debug(`Deleting Artifact Registry package "${pkgResourceName}".`);
-      await ChildProcess.spawn(
-        'gcloud',
-        ['artifacts', 'packages', 'delete', pkgResourceName, '--quiet'],
-        spawnOptions,
-      );
-    }
-
-    Log.info(
-      `Deleted ${packageResourceNames.length} package(s) from Artifact Registry repository "${repo}".`,
-    );
-    return packageResourceNames;
   }
 
   /**
