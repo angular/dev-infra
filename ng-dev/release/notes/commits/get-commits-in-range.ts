@@ -112,5 +112,5 @@ function fetchCommitsForRevisionRange(
  *  - Removes unexpected references to users
  */
 function sanitizeCommitMessage(content: string): string {
-  return content.replace(/ (@[A-Za-z0-9]+) /g, ' `$1` ');
+  return content.replace(/(^|\s)(@[A-Za-z0-9-]+)(?=\s|$|[.,!?;:"')])/g, '$1`$2`');
 }

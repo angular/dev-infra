@@ -677,4 +677,25 @@ describe('release notes generation', () => {
     expect(changelog).toContain('legitimate commit');
     expect(changelog).not.toContain('forged commit from body');
   });
+
+  it('should sanitize consecutive, hyphenated, and boundary GitHub usernames without touching npm scopes', async () => {
+    SandboxGitRepo.withInitialCommit(githubConfig)
+      .createTagForHead('startTag')
+      .commit(
+        'fix(ng-dev): thanks @user1 @angular-bot, and @user-2.\n\n' +
+          'BREAKING CHANGE: Keep @angular/core and `@already-wrapped` untouched, cc @end-user',
+      )
+      .commit('feat(ng-dev): temporary change by @reverted-user')
+      .commit('revert: "feat(ng-dev): temporary change by @reverted-user"');
+
+    const releaseNotes = await ReleaseNotes.forRange(client, parse('13.0.0'), 'startTag', 'HEAD');
+    const changelog = await releaseNotes.getChangelogEntry();
+
+    expect(await releaseNotes.getCommitCountInReleaseNotes()).toBe(1);
+    expect(changelog).toContain('thanks `@user1` `@angular-bot`, and `@user-2`.');
+    expect(changelog).toContain(
+      'Keep @angular/core and `@already-wrapped` untouched, cc `@end-user`',
+    );
+    expect(changelog).not.toContain('temporary change');
+  });
 });
