@@ -219,5 +219,9 @@ function sanitizeErrorForMarkdownTable(error: string | undefined): string {
   if (!error) {
     return '';
   }
-  return error.replace(/\r?\n/g, ' ').replace(/\|/g, '\\|').replace(/`/g, "'");
+  return error
+    .replace(/\r?\n/g, ' ')
+    .replace(/\\/g, '\\\\')
+    .replace(/\|/g, '\\|')
+    .replace(/`/g, "'");
 }
