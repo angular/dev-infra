@@ -7,6 +7,7 @@
  */
 
 import {PublishCiTool, readPackageJsonFromTgz} from './publish-ci.js';
+import {PublishSummary} from './publish-summary.js';
 import {ReleaseConfig} from '../../../../ng-dev/release/config/index.js';
 import {GithubConfig, setConfig} from '../../../../ng-dev/utils/config.js';
 import {
@@ -2604,5 +2605,22 @@ describe('PublishCiTool', () => {
         '[Dry-Run] Skipping deprecation for @angular/common@>=9.0.0 (unsupported by OSS Exit Gate; manual deprecation required after publish).',
       );
     });
+  });
+});
+
+describe('PublishSummary', () => {
+  it('escapes backslashes before pipes and backticks in Markdown table cells', () => {
+    const summary = new PublishSummary();
+    summary.addPackage({
+      name: '@angular/core',
+      version: '10.1.0',
+      status: 'FAILED',
+      error: 'C:\\path\\|pipe\n`cmd`',
+    });
+
+    const markdown = summary.toMarkdown();
+    expect(markdown).toContain(
+      "| `@angular/core` | `10.1.0` | ❌ Failed | `C:\\\\path\\\\\\|pipe 'cmd'` |",
+    );
   });
 });

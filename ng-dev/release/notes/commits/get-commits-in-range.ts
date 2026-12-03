@@ -92,7 +92,7 @@ function fetchCommitsForRevisionRange(
       if (entry.trim() === '') {
         return;
       }
-      const commit = parseCommitFromGitLog(santizeCommitMessage(entry));
+      const commit = parseCommitFromGitLog(sanitizeCommitMessage(entry));
       if (commit.isRevert) {
         commits.delete(commit.originalHeader.match(/^revert:? "(.*)"/i)?.[1] || '');
       } else {
@@ -106,11 +106,11 @@ function fetchCommitsForRevisionRange(
 }
 
 /**
- * Santized a raw Github message to avoid unintended results in github rendered contexts.
+ * Sanitizes a raw Github message to avoid unintended results in github rendered contexts.
  *
  * Currently sanitization does:
  *  - Removes unexpected references to users
  */
-function santizeCommitMessage(content: string): string {
-  return content.replace(/ (@[A-z0-9]+) /g, ' `$1` ');
+function sanitizeCommitMessage(content: string): string {
+  return content.replace(/(^|\s)(@[A-Za-z0-9-]+)(?=\s|$|[.,!?;:"')])/g, '$1`$2`');
 }
