@@ -1,0 +1,7 @@
+name: 'Angular Dev-Infra CodeQL Configuration'
+
+paths-ignore:
+  # Checked-in esbuild bundles generated from first-party TypeScript sources in the same
+  # directories. The TypeScript sources (and handwritten .mjs scripts) remain scanned.
+  - '.github/local-actions/**/*.js'
+  - 'github-actions/**/*.js'
