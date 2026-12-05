@@ -4248,5 +4248,39 @@
         "CHROMEDRIVER": "chromedriver-win64/chromedriver.exe"
       }
     }
+  },
+  "161.0.8202.0": {
+    "linux": {
+      "url": "https://storage.googleapis.com/chrome-for-testing-public/161.0.8202.0/linux64/chromedriver-linux64.zip",
+      "integrity": "85ad22a3868dddd51f74dc6748ea353c063f504da804cb3c00087cbc5111ae2b",
+      "exclude_patterns": [],
+      "named_files": {
+        "CHROMEDRIVER": "chromedriver-linux64/chromedriver"
+      }
+    },
+    "mac": {
+      "url": "https://storage.googleapis.com/chrome-for-testing-public/161.0.8202.0/mac-x64/chromedriver-mac-x64.zip",
+      "integrity": "3afabfbb8a6521538ebe97590938ca781a034a995272389922779cf467bdc26b",
+      "exclude_patterns": [],
+      "named_files": {
+        "CHROMEDRIVER": "chromedriver-mac-x64/chromedriver"
+      }
+    },
+    "mac_arm": {
+      "url": "https://storage.googleapis.com/chrome-for-testing-public/161.0.8202.0/mac-arm64/chromedriver-mac-arm64.zip",
+      "integrity": "c3f450c476c44fc55fd43974c4187e2af11b7cc0d0ee35107cf92fae478e5f95",
+      "exclude_patterns": [],
+      "named_files": {
+        "CHROMEDRIVER": "chromedriver-mac-arm64/chromedriver"
+      }
+    },
+    "win64": {
+      "url": "https://storage.googleapis.com/chrome-for-testing-public/161.0.8202.0/win64/chromedriver-win64.zip",
+      "integrity": "c6b940955eacb1bf3748dbd003e068cc7e9481bb0d73895905988e4acc89e9f2",
+      "exclude_patterns": [],
+      "named_files": {
+        "CHROMEDRIVER": "chromedriver-win64/chromedriver.exe"
+      }
+    }
   }
 }
