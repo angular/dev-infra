@@ -20,8 +20,8 @@ load("@rules_sass//src/shared:collect_transitive.bzl", "collect_transitive_mappi
 load("@rules_sass//src/shared:extensions.bzl", "ALLOWED_SRC_FILE_EXTENSIONS")
 load("@rules_sass//src/shared:providers.bzl", "SassInfo")
 
-def _run_sass(ctx, input, css_output, compiler_binary, map_output = None):
-    """run_sass performs an action to compile a single Sass file into CSS."""
+def _run_sass(ctx, inputs, outputs, compiler_binary, source_destination_args):
+    """Compile one or more Sass entrypoints in a single action."""
 
     # Create mappings manifest for our custom Dart importer.
     # We also adjust the package-relative mappings to execroot paths.
@@ -59,24 +59,23 @@ def _run_sass(ctx, input, css_output, compiler_binary, map_output = None):
         args.add("--embed-sources")
 
     # Sources for compilation are expected to only exist in the bazel-bin.
-    # We copy all sources via `sass_library` and `sass_binary` to the bin directory.
+    # Entry points and library sources are copied to the bin directory.
     for prefix in [ctx.bin_dir.path]:
         args.add("--load-path=%s/" % prefix)
         for include_path in ctx.attr.include_paths:
             args.add("--load-path=%s/%s" % (prefix, include_path))
 
-    # Last arguments are input and output paths
-    # Note that the sourcemap is implicitly written to a path the same as the
-    # css with the added .map extension.
-    args.add_all([input.path, css_output.path])
+    # Bundles pass source:destination pairs; sass_binary retains its two arguments.
+    # Sass writes each sourcemap implicitly beside its CSS output.
+    args.add_all(source_destination_args)
 
     ctx.actions.run(
         mnemonic = "SassCompiler",
         executable = compiler_binary,
-        inputs = collect_transitive_sources([input, mappings_config], ctx.attr.deps),
+        inputs = collect_transitive_sources(inputs + [mappings_config], ctx.attr.deps),
         tools = [compiler_binary],
         arguments = [args],
-        outputs = [css_output, map_output] if map_output else [css_output],
+        outputs = outputs,
     )
 
 def _sass_binary_impl(ctx):
@@ -94,8 +93,55 @@ def _sass_binary_impl(ctx):
     # We always copy all Sass files to bazel-bin for more predictable file layouts.
     copied_src = copy_file_to_bin_action(ctx, ctx.file.src)
 
-    _run_sass(ctx, copied_src, ctx.outputs.css_file, compiler_binary, map_file)
+    _run_sass(
+        ctx,
+        [copied_src],
+        outputs,
+        compiler_binary,
+        [copied_src.path, ctx.outputs.css_file.path],
+    )
     return DefaultInfo(runfiles = ctx.runfiles(files = outputs))
+
+def _sass_bundle_impl(ctx):
+    compiler_info = ctx.toolchains["@rules_sass//src/toolchain:toolchain_type"].sass_compiler
+    compiler_binary = compiler_info.binary
+    copied_srcs = []
+    outputs = []
+    pairs = []
+    output_names = {}
+
+    for src in ctx.files.srcs:
+        output_name = _strip_extension(src.basename) + ".css"
+        if src.extension == "css" and not ctx.attr.output_dir:
+            fail("sass_bundle CSS entrypoint %s requires output_dir to avoid overwriting its input" % src.path)
+        folded_name = output_name.lower()
+        if folded_name in output_names:
+            fail("sass_bundle entrypoints %s and %s both produce %s; use separate bundles" % (
+                output_names[folded_name],
+                src.path,
+                output_name,
+            ))
+        output_names[folded_name] = src.path
+
+        copied_src = copy_file_to_bin_action(ctx, src)
+        copied_srcs.append(copied_src)
+        css_path = "/".join([p for p in [ctx.attr.output_dir, output_name] if p])
+        css_output = ctx.actions.declare_file(css_path)
+        outputs.append(css_output)
+        if ctx.attr.sourcemap:
+            outputs.append(ctx.actions.declare_file(css_path + ".map"))
+        pairs.append("%s:%s" % (copied_src.path, css_output.path))
+
+    input_paths = {src.path: True for src in copied_srcs}
+    for output in outputs:
+        if output.path in input_paths:
+            fail("sass_bundle output %s overlaps an input; choose a different output_dir" % output.path)
+
+    _run_sass(ctx, copied_srcs, outputs, compiler_binary, pairs)
+    return DefaultInfo(
+        files = depset(outputs),
+        runfiles = ctx.runfiles(files = outputs),
+    )
 
 def _sass_binary_outputs(src, output_name, output_dir, sourcemap):
     output_name = output_name or _strip_extension(src.name) + ".css"
@@ -167,6 +213,47 @@ sass_binary = rule(
             doc = """Dictionary of module names to their package-relative folders.
               This enables module mappings as with a custom loader but doesn't require slower JavaScript Sass.
             """,
+        ),
+    },
+    toolchains = ["@rules_sass//src/toolchain:toolchain_type"] + COPY_FILE_TO_BIN_TOOLCHAINS,
+)
+
+sass_bundle = rule(
+    implementation = _sass_bundle_impl,
+    attrs = {
+        "srcs": attr.label_list(
+            doc = "Distinct Sass entrypoints in this package; output CSS uses each basename.",
+            mandatory = True,
+            allow_empty = False,
+            allow_files = [".sass", ".scss", ".css"],
+        ),
+        "output_dir": attr.string(
+            doc = "Output directory, relative to this package.",
+            default = "",
+        ),
+        "sourcemap": attr.bool(
+            default = True,
+            doc = "Whether source maps should be emitted.",
+        ),
+        "sourcemap_embed_sources": attr.bool(
+            default = False,
+            doc = "Whether to embed source file contents in source maps.",
+        ),
+        "include_paths": attr.string_list(
+            doc = "Additional directories to search when resolving imports",
+        ),
+        "output_style": attr.string(
+            doc = "How to style the compiled CSS",
+            default = "expanded",
+            values = ["expanded", "compressed"],
+        ),
+        "deps": attr.label_list(
+            doc = "sass_library targets to include in the compilation",
+            providers = [SassInfo],
+            allow_files = False,
+        ),
+        "module_mappings": attr.string_dict(
+            doc = "Dictionary of module names to their package-relative folders.",
         ),
     },
     toolchains = ["@rules_sass//src/toolchain:toolchain_type"] + COPY_FILE_TO_BIN_TOOLCHAINS,
