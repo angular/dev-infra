@@ -53,3 +53,7 @@ edit to a shared input invalidates the whole bundle. Group entrypoints that are
 usually rebuilt together; keep separate `sass_binary` targets when fine-grained
 incrementality or parallel compilation is more important. At high parallelism,
 bundling may not beat independent actions; benchmark representative edits.
+
+Bundles advertise optional verified executable caching to Bazel's Darwin
+clone-input sandbox. Bazel versions without that feature ignore the hint; it
+does not enable cloning on its own or change existing `sass_binary` action keys.

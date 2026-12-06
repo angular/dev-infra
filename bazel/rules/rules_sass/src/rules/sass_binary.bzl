@@ -20,7 +20,7 @@ load("@rules_sass//src/shared:collect_transitive.bzl", "collect_transitive_mappi
 load("@rules_sass//src/shared:extensions.bzl", "ALLOWED_SRC_FILE_EXTENSIONS")
 load("@rules_sass//src/shared:providers.bzl", "SassInfo")
 
-def _run_sass(ctx, inputs, outputs, compiler_binary, source_destination_args):
+def _run_sass(ctx, inputs, outputs, compiler_binary, source_destination_args, cache_executable = False):
     """Compile one or more Sass entrypoints in a single action."""
 
     # Create mappings manifest for our custom Dart importer.
@@ -76,6 +76,7 @@ def _run_sass(ctx, inputs, outputs, compiler_binary, source_destination_args):
         tools = [compiler_binary],
         arguments = [args],
         outputs = outputs,
+        execution_requirements = {"supports-darwin-clone-cached-executable": "1"} if cache_executable else {},
     )
 
 def _sass_binary_impl(ctx):
@@ -137,7 +138,7 @@ def _sass_bundle_impl(ctx):
         if output.path in input_paths:
             fail("sass_bundle output %s overlaps an input; choose a different output_dir" % output.path)
 
-    _run_sass(ctx, copied_srcs, outputs, compiler_binary, pairs)
+    _run_sass(ctx, copied_srcs, outputs, compiler_binary, pairs, cache_executable = True)
     return DefaultInfo(
         files = depset(outputs),
         runfiles = ctx.runfiles(files = outputs),
