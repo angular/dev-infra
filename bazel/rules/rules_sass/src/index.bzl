@@ -14,9 +14,10 @@
 # Fork of: https://github.com/bazelbuild/rules_sass.
 
 load("@rules_sass//src/rules:npm_sass_library.bzl", _npm_sass_library = "npm_sass_library")
-load("@rules_sass//src/rules:sass_binary.bzl", _sass_binary = "sass_binary")
+load("@rules_sass//src/rules:sass_binary.bzl", _sass_binary = "sass_binary", _sass_bundle = "sass_bundle")
 load("@rules_sass//src/rules:sass_library.bzl", _sass_library = "sass_library")
 
 sass_binary = _sass_binary
+sass_bundle = _sass_bundle
 sass_library = _sass_library
 npm_sass_library = _npm_sass_library
