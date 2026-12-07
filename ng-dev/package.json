@@ -27,7 +27,7 @@
     "@octokit/plugin-rest-endpoint-methods": "18.0.0",
     "@octokit/request-error": "7.1.2",
     "@octokit/rest": "22.0.1",
-    "@octokit/types": "18.0.0",
+    "@octokit/types": "19.0.0",
     "@types/cli-progress": "3.11.6",
     "@types/ejs": "3.1.5",
     "@types/events": "3.0.3",
