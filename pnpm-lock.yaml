@@ -792,8 +792,8 @@ importers:
         specifier: 13.4.0
         version: 13.4.0(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3))(@angular/router@22.4.0-next.0(@angular/common@22.4.0-next.0(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2))(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3))(@angular/platform-browser@22.4.0-next.0(@angular/animations@22.4.0-next.0(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3)))(@angular/common@22.4.0-next.0(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2))(@angular/core@22.4.0-next.0(@angular/compiler@22.4.0-next.0)(rxjs@7.8.2)(zone.js@0.16.3)))(rxjs@7.8.2))(supports-color@11.0.0)
       folder-hash:
-        specifier: 4.1.4
-        version: 4.1.4(supports-color@11.0.0)
+        specifier: 6.0.0
+        version: 6.0.0(supports-color@11.0.0)
       jasmine:
         specifier: 6.3.0
         version: 6.3.0
@@ -3858,9 +3858,9 @@ packages:
   fn.name@1.1.0:
     resolution: {integrity: sha512-GRnmB5gPyJpAhTQdSZTSp9uaPSvl09KoYcMQtsB9rQoOmzs9dH6ffeccH+Z+cv6P68Hu5bC6JjRh4Ah/mHSNRw==}
 
-  folder-hash@4.1.4:
-    resolution: {integrity: sha512-BhHpJCYoTej4YH0C3HY4X49C2uOcWntjSD24T1GBYlfWcW/7mkHZov9HbvzCHQO+ZLbJ3VRE+cL1uEiaQvacLw==}
-    engines: {node: '>=10.10.0'}
+  folder-hash@6.0.0:
+    resolution: {integrity: sha512-0GRlY0dn3R5KChti6vEPeE5TTgVMbxMLC3T5kxYksZwCujG2YFc/Ug049LCZG/jZPKCRRrnA9u2FF8haB4KqNQ==}
+    engines: {node: '>=20.17.0 || >=22.5.0'}
     hasBin: true
 
   follow-redirects@1.16.3:
@@ -4753,10 +4753,6 @@ packages:
 
   minimatch@6.2.3:
     resolution: {integrity: sha512-5rvZbDy5y2k40rre/0OBbYnl03en25XPU3gOVO7532beGMjAipq88VdS9OeLOZNrD+Tb0lDhBJHZ7Gcd8qKlPg==}
-    engines: {node: '>=10'}
-
-  minimatch@7.4.9:
-    resolution: {integrity: sha512-Brg/fp/iAVDOQoHxkuN5bEYhyQlZhxddI78yWsCbeEwTHXQjlNLtiJDUsp1GIptVqMI7/gkJMz4vVAc01mpoBw==}
     engines: {node: '>=10'}
 
   minimatch@9.0.9:
@@ -9892,10 +9888,9 @@ snapshots:
 
   fn.name@1.1.0: {}
 
-  folder-hash@4.1.4(supports-color@11.0.0):
+  folder-hash@6.0.0(supports-color@11.0.0):
     dependencies:
       debug: 4.4.3(supports-color@11.0.0)
-      minimatch: 7.4.9
     transitivePeerDependencies:
       - supports-color
 
@@ -10859,10 +10854,6 @@ snapshots:
       brace-expansion: 2.1.8
 
   minimatch@6.2.3:
-    dependencies:
-      brace-expansion: 2.1.8
-
-  minimatch@7.4.9:
     dependencies:
       brace-expansion: 2.1.8
 
