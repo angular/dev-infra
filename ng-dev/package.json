@@ -48,7 +48,7 @@
     "encoding": "0.1.14",
     "fast-glob": "3.3.3",
     "firebase": "13.4.0",
-    "folder-hash": "4.1.4",
+    "folder-hash": "6.0.0",
     "jasmine-core": "6.3.0",
     "jasmine-reporters": "2.5.2",
     "jasmine": "6.3.0",
