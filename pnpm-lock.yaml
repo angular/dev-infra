@@ -708,8 +708,8 @@ importers:
         specifier: 8.8.1
         version: 8.8.1(@types/node@24.19.4)
       '@inquirer/type':
-        specifier: 4.3.1
-        version: 4.3.1(@types/node@24.19.4)
+        specifier: 5.0.0
+        version: 5.0.0(@types/node@24.19.4)
       '@octokit/auth-app':
         specifier: 8.3.1
         version: 8.3.1
@@ -2038,6 +2038,15 @@ packages:
   '@inquirer/type@4.3.1':
     resolution: {integrity: sha512-WzfM7UPG5F8fhKPey5pTkAZQrGcGjOHbm6YLotuDdiuAkXEHiHSZh59yNeZs4RyrMHcZEZrl+GOcuLzzfLKJqg==}
     engines: {node: '>=23.5.0 || ^22.13.0 || ^20.17.0'}
+    peerDependencies:
+      '@types/node': '>=18'
+    peerDependenciesMeta:
+      '@types/node':
+        optional: true
+
+  '@inquirer/type@5.0.0':
+    resolution: {integrity: sha512-hfKzrHRF+4MP/xhKEIDKw37ZiltPj8HvELkd27ejuu9u0ux7aVuilOt/kh51KgvOyrTDdP/FhpWJWcSO+xUyQw==}
+    engines: {node: ^22.22.2 || ^24.15.0 || >=26.0.0}
     peerDependencies:
       '@types/node': '>=18'
     peerDependenciesMeta:
@@ -7654,6 +7663,10 @@ snapshots:
       '@types/node': 26.6.11
 
   '@inquirer/type@4.3.1(@types/node@24.19.4)':
+    optionalDependencies:
+      '@types/node': 24.19.4
+
+  '@inquirer/type@5.0.0(@types/node@24.19.4)':
     optionalDependencies:
       '@types/node': 24.19.4
 
