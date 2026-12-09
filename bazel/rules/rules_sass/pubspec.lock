@@ -365,18 +365,18 @@ packages:
     dependency: transitive
     description:
       name: sass
-      sha256: b911b678f3f995a408e45fe29fbdb0963124098de4e859af404ba97f992573cb
+      sha256: "68311757d94200b24fb38321cc3f2eb6d8e45da33bfa64160b2ed3ffd9d8263f"
       url: "https://pub.dev"
     source: hosted
-    version: "1.108.2"
+    version: "1.109.0"
   sass_api:
     dependency: "direct main"
     description:
       name: sass_api
-      sha256: "091f9e1811dbc6d5b9f0f6b5c4bbff271786f202fe78b3bc6f10569610e00e14"
+      sha256: c812cc47b43abe17fc72de5f7d767000e131a0571cef53795871a6dff37abf94
       url: "https://pub.dev"
     source: hosted
-    version: "18.5.0"
+    version: "18.6.0"
   shelf:
     dependency: transitive
     description:
