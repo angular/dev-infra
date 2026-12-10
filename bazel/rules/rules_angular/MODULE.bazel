@@ -2,7 +2,7 @@ module(name = "rules_angular")
 
 # Prod dependencies
 bazel_dep(name = "yq.bzl", version = "0.4.0")
-bazel_dep(name = "bazel_lib", version = "3.8.0")
+bazel_dep(name = "bazel_lib", version = "3.9.0")
 bazel_dep(name = "aspect_rules_js", version = "3.6.1")
 bazel_dep(name = "aspect_rules_ts", version = "3.10.1")
 bazel_dep(name = "bazel_skylib", version = "1.9.2")
