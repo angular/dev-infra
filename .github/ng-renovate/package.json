@@ -1,8 +1,8 @@
 {
   "name": "ng-renovate",
   "type": "commonjs",
-  "packageManager": "pnpm@12.26.0",
+  "packageManager": "pnpm@12.29.0",
   "dependencies": {
-    "renovate": "45.12.1"
+    "renovate": "45.28.5"
   }
 }
