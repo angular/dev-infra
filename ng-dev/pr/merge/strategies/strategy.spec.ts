@@ -20,15 +20,18 @@ import {
 } from '../../../utils/testing/index.js';
 import {
   ForbiddenPullRequestFilesFatalError,
+  MismatchedPullRequestBaseFatalError,
   MismatchedPullRequestHeadShaFatalError,
   MismatchedTargetBranchFatalError,
 } from '../failures.js';
 import {PullRequest} from '../pull-request.js';
 import {MergeStrategy, TEMP_PR_HEAD_BRANCH} from './strategy.js';
 
-/** Minimal concrete strategy so the abstract base's `prepare` can be exercised. */
+/** Minimal concrete strategy so the abstract base's `prepare` and `merge` checks can be exercised. */
 class TestMergeStrategy extends MergeStrategy {
-  override async merge(): Promise<void> {}
+  override async merge(pullRequest: PullRequest): Promise<void> {
+    this.assertTargetBranchAndCommitRange(pullRequest, {requireMergeBase: true});
+  }
 }
 
 class TestShallowGitClient extends AuthenticatedGitClient {
@@ -143,7 +146,7 @@ describe('MergeStrategy#check', () => {
     const originDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ng-dev-shallow-origin-'));
     const shallowDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ng-dev-shallow-clone-'));
     try {
-      runGitInTmpDir(['init', '--bare', originDir]);
+      runGitInTmpDir(['init', '--bare', '--initial-branch=main', originDir]);
       fs.writeFileSync(path.join(testTmpDir, 'README.md'), 'c1\n');
       runGitInTmpDir(['checkout', '-B', 'main']);
       runGitInTmpDir(['add', 'README.md']);
@@ -164,9 +167,13 @@ describe('MergeStrategy#check', () => {
       const headSha = runGitInTmpDir(['rev-parse', 'HEAD']);
       runGitInTmpDir(['push', originDir, `${headSha}:refs/pull/44/head`]);
 
-      spawnSync(gitBin, ['clone', '--depth=1', `file://${originDir}`, shallowDir], {
-        encoding: 'utf8',
-      });
+      spawnSync(
+        gitBin,
+        ['clone', '--depth=1', '--branch=main', `file://${originDir}`, shallowDir],
+        {
+          encoding: 'utf8',
+        },
+      );
       spawnSync(gitBin, ['config', 'user.email', 'caretaker@angular.io'], {cwd: shallowDir});
       spawnSync(gitBin, ['config', 'user.name', 'Caretaker'], {cwd: shallowDir});
       spawnSync(
@@ -183,6 +190,10 @@ describe('MergeStrategy#check', () => {
       );
 
       const shallowGit = new TestShallowGitClient(shallowDir);
+      expect(shallowGit.isShallowRepo()).toBeTrue();
+      expect(
+        shallowGit.runGraceful(['merge-base', 'merge_pr_target_main', TEMP_PR_HEAD_BRANCH]).status,
+      ).not.toBe(0);
       const pr = {
         prNumber: 44,
         githubTargetBranch: 'main',
@@ -193,10 +204,125 @@ describe('MergeStrategy#check', () => {
       } as unknown as PullRequest;
 
       await expectAsync(new TestMergeStrategy(shallowGit).check(pr)).toBeResolved();
+      await expectAsync(new TestMergeStrategy(shallowGit).merge(pr)).toBeRejectedWithError(
+        MismatchedPullRequestBaseFatalError,
+      );
     } finally {
       fs.rmSync(originDir, {recursive: true, force: true});
       fs.rmSync(shallowDir, {recursive: true, force: true});
     }
+  });
+
+  it('rejects when baseSha precedes the merge base on a branch with an older side-branch commit', async () => {
+    const git = getMockGitClient(mockNgDevConfig.github, true);
+    fs.writeFileSync(path.join(testTmpDir, 'setting.txt'), 'mode = default\n');
+    runGitInTmpDir(['checkout', '-B', 'merge_pr_target_main']);
+    runGitInTmpDir(['add', 'setting.txt']);
+    runGitInTmpDir(['commit', '-m', 'build: initial']);
+    const earlierBaseSha = runGitInTmpDir(['rev-parse', 'HEAD']);
+
+    fs.writeFileSync(path.join(testTmpDir, 'setting.txt'), 'mode = legacy\n');
+    runGitInTmpDir(['add', 'setting.txt']);
+    runGitInTmpDir(['commit', '-m', 'feat: switch setting to legacy']);
+    const mergeBaseSha = runGitInTmpDir(['rev-parse', 'HEAD']);
+
+    fs.writeFileSync(path.join(testTmpDir, 'setting.txt'), 'mode = default\n');
+    runGitInTmpDir(['add', 'setting.txt']);
+    runGitInTmpDir(['commit', '-m', 'revert: feat: switch setting to legacy']);
+
+    runGitInTmpDir(['checkout', '-B', 'side-branch', earlierBaseSha]);
+    fs.writeFileSync(path.join(testTmpDir, 'SIDE.md'), 'side notes\n');
+    runGitInTmpDir(['add', 'SIDE.md']);
+    runGitInTmpDir(['commit', '-m', 'docs: add side notes']);
+
+    runGitInTmpDir(['checkout', '-B', TEMP_PR_HEAD_BRANCH, mergeBaseSha]);
+    fs.writeFileSync(path.join(testTmpDir, 'NOTES.md'), 'notes\n');
+    runGitInTmpDir(['add', 'NOTES.md']);
+    runGitInTmpDir(['commit', '-m', 'docs: add notes']);
+    runGitInTmpDir(['merge', '--no-ff', '-m', 'build: merge side notes', 'side-branch']);
+    const headSha = runGitInTmpDir(['rev-parse', 'HEAD']);
+    runGitInTmpDir(['checkout', 'merge_pr_target_main']);
+
+    const pr = {
+      prNumber: 46,
+      githubTargetBranch: 'main',
+      targetBranches: ['main'],
+      baseSha: earlierBaseSha,
+      headSha,
+      revisionRange: `${earlierBaseSha}..${TEMP_PR_HEAD_BRANCH}`,
+    } as unknown as PullRequest;
+
+    await expectAsync(new TestMergeStrategy(git).check(pr)).toBeRejectedWithError(
+      MismatchedPullRequestBaseFatalError,
+    );
+  });
+
+  it('rejects when the pull request branch merged the target branch in', async () => {
+    const git = getMockGitClient(mockNgDevConfig.github, true);
+    fs.writeFileSync(path.join(testTmpDir, 'README.md'), 'init\n');
+    runGitInTmpDir(['checkout', '-B', 'merge_pr_target_main']);
+    runGitInTmpDir(['add', 'README.md']);
+    runGitInTmpDir(['commit', '-m', 'build: initial']);
+    const initialBaseSha = runGitInTmpDir(['rev-parse', 'HEAD']);
+
+    fs.writeFileSync(path.join(testTmpDir, 'UPSTREAM.md'), 'upstream\n');
+    runGitInTmpDir(['add', 'UPSTREAM.md']);
+    runGitInTmpDir(['commit', '-m', 'docs: upstream update']);
+
+    runGitInTmpDir(['checkout', '-B', TEMP_PR_HEAD_BRANCH, initialBaseSha]);
+    fs.writeFileSync(path.join(testTmpDir, 'NOTES.md'), 'notes\n');
+    runGitInTmpDir(['add', 'NOTES.md']);
+    runGitInTmpDir(['commit', '-m', 'docs: add notes']);
+    runGitInTmpDir(['merge', '--no-ff', '-m', 'build: merge main', 'merge_pr_target_main']);
+    const headSha = runGitInTmpDir(['rev-parse', 'HEAD']);
+    runGitInTmpDir(['checkout', 'merge_pr_target_main']);
+
+    const pr = {
+      prNumber: 47,
+      githubTargetBranch: 'main',
+      targetBranches: ['main'],
+      baseSha: initialBaseSha,
+      headSha,
+      revisionRange: `${initialBaseSha}..${TEMP_PR_HEAD_BRANCH}`,
+    } as unknown as PullRequest;
+
+    await expectAsync(new TestMergeStrategy(git).check(pr)).toBeRejectedWithError(
+      MismatchedPullRequestBaseFatalError,
+    );
+  });
+
+  it('rejects when the pull request has no common ancestor with the target branch', async () => {
+    const git = getMockGitClient(mockNgDevConfig.github, true);
+    fs.writeFileSync(path.join(testTmpDir, 'README.md'), 'init\n');
+    runGitInTmpDir(['checkout', '-B', 'merge_pr_target_main']);
+    runGitInTmpDir(['add', 'README.md']);
+    runGitInTmpDir(['commit', '-m', 'build: initial']);
+
+    runGitInTmpDir(['checkout', '--orphan', TEMP_PR_HEAD_BRANCH]);
+    runGitInTmpDir(['rm', '-rf', '.']);
+    fs.writeFileSync(path.join(testTmpDir, 'ORPHAN_BASE.md'), 'orphan base\n');
+    runGitInTmpDir(['add', 'ORPHAN_BASE.md']);
+    runGitInTmpDir(['commit', '-m', 'build: orphan base']);
+    const orphanBaseSha = runGitInTmpDir(['rev-parse', 'HEAD']);
+
+    fs.writeFileSync(path.join(testTmpDir, 'ORPHAN_PR.md'), 'orphan pr\n');
+    runGitInTmpDir(['add', 'ORPHAN_PR.md']);
+    runGitInTmpDir(['commit', '-m', 'docs: orphan change']);
+    const headSha = runGitInTmpDir(['rev-parse', 'HEAD']);
+    runGitInTmpDir(['checkout', 'merge_pr_target_main']);
+
+    const pr = {
+      prNumber: 48,
+      githubTargetBranch: 'main',
+      targetBranches: ['main'],
+      baseSha: orphanBaseSha,
+      headSha,
+      revisionRange: `${orphanBaseSha}..${TEMP_PR_HEAD_BRANCH}`,
+    } as unknown as PullRequest;
+
+    await expectAsync(new TestMergeStrategy(git).check(pr)).toBeRejectedWithError(
+      MismatchedPullRequestBaseFatalError,
+    );
   });
 
   it('rejects when an intermediate commit adds and later deletes a file under node_modules/', async () => {

@@ -11,7 +11,7 @@ import {dirname, join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {PullRequest} from '../pull-request.js';
 import {MergeStrategy, TEMP_PR_HEAD_BRANCH} from './strategy.js';
-import {MergeConflictsFatalError} from '../failures.js';
+import {MergeConflictsFatalError, RebasedTreeMismatchFatalError} from '../failures.js';
 
 /**
  * Merge strategy that does not use the Github API for merging. Instead, it fetches
@@ -22,6 +22,19 @@ import {MergeConflictsFatalError} from '../failures.js';
  */
 export class AutosquashMergeStrategy extends MergeStrategy {
   /**
+   * Verifies that the rebased temporary PR branch has the exact same tree as the validated
+   * pull request head commit so rebasing cannot alter file contents relative to the PR head.
+   */
+  private assertRebasedTreeMatchesHead(expectedTreeSha: string, headSha: string): void {
+    const rebasedTreeSha = this.git
+      .run(['rev-parse', `${TEMP_PR_HEAD_BRANCH}^{tree}`])
+      .stdout.trim();
+    if (rebasedTreeSha !== expectedTreeSha) {
+      throw new RebasedTreeMismatchFatalError(headSha);
+    }
+  }
+
+  /**
    * To determine if an autosquash merge will succeed, we must dry-run the autosquash rebase. The
    * default `check` method relies on `git cherry-pick`, which applies fixups sequentially rather
    * than squashing them, and fails to catch conflicts caused by the squashing process.
@@ -31,6 +44,9 @@ export class AutosquashMergeStrategy extends MergeStrategy {
 
     /** The original SHA, so that we can restore the temporary branch */
     const originalHeadSha = this.git.run(['rev-parse', TEMP_PR_HEAD_BRANCH]).stdout.trim();
+    const expectedTreeSha = this.git
+      .run(['rev-parse', `${pullRequest.headSha}^{tree}`])
+      .stdout.trim();
     const branchOrRevisionBeforeRebase = this.git.getCurrentBranchOrRevision();
 
     try {
@@ -45,6 +61,8 @@ export class AutosquashMergeStrategy extends MergeStrategy {
         this.git.runGraceful(['rebase', '--abort']);
         throw new MergeConflictsFatalError([]);
       }
+
+      this.assertRebasedTreeMatchesHead(expectedTreeSha, pullRequest.headSha);
 
       await this.checkMergeableIntoTargets(pullRequest);
     } finally {
@@ -71,10 +89,13 @@ export class AutosquashMergeStrategy extends MergeStrategy {
       revisionRange,
       needsCommitMessageFixup,
       baseSha,
+      headSha,
       prNumber,
     } = pullRequest;
 
-    this.assertTargetBranchAndCommitRange(pullRequest);
+    this.assertTargetBranchAndCommitRange(pullRequest, {requireMergeBase: true});
+
+    const expectedTreeSha = this.git.run(['rev-parse', `${headSha}^{tree}`]).stdout.trim();
 
     // We always rebase the pull request so that fixup or squash commits are automatically
     // collapsed. Git's autosquash functionality does only work in interactive rebases, so
@@ -97,6 +118,7 @@ export class AutosquashMergeStrategy extends MergeStrategy {
     // Note: The filter-branch command relies on the working tree, so we want to make sure
     // that we are on the initial branch or revision where the merge script has been invoked.
     this.git.run(['checkout', '-f', branchOrRevisionBeforeRebase]);
+    this.assertRebasedTreeMatchesHead(expectedTreeSha, headSha);
     this.git.run([
       'filter-branch',
       '-f',
