@@ -71,3 +71,27 @@ export class ForbiddenPullRequestFilesFatalError extends FatalMergeToolError {
     );
   }
 }
+
+export class MismatchedPullRequestBaseFatalError extends FatalMergeToolError {
+  constructor(baseSha: string, mergeBaseSha: string | null, githubTargetBranch: string) {
+    super(
+      mergeBaseSha
+        ? `The base commit determined for the pull request (${baseSha}) does not match ` +
+            `the merge base with "${githubTargetBranch}" (${mergeBaseSha}). ` +
+            `Please ask the author to rebase the pull request onto "${githubTargetBranch}".`
+        : `Could not determine a unique merge base between the pull request and ` +
+            `"${githubTargetBranch}" matching ${baseSha}. ` +
+            `Please ask the author to rebase the pull request onto "${githubTargetBranch}".`,
+    );
+  }
+}
+
+export class RebasedTreeMismatchFatalError extends FatalMergeToolError {
+  constructor(headSha: string) {
+    super(
+      `Rebasing the pull request changed its content relative to the validated head ` +
+        `commit (${headSha}). Please ask the author to rebase and squash any fixup commits ` +
+        `locally before merging.`,
+    );
+  }
+}

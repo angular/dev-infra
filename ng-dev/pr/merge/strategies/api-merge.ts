@@ -58,6 +58,8 @@ export class GithubApiMergeStrategy extends AutosquashMergeStrategy {
    * @throws {FatalMergeToolError} A fatal error if the merge could not be performed.
    */
   override async merge(pullRequest: PullRequest): Promise<void> {
+    this.assertTargetBranchAndCommitRange(pullRequest, {requireMergeBase: true});
+
     const {githubTargetBranch, prNumber, needsCommitMessageFixup, targetBranches, headSha} =
       pullRequest;
     const cherryPickTargetBranches = targetBranches.filter((b) => b !== githubTargetBranch);

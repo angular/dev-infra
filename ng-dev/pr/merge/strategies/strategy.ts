@@ -16,6 +16,7 @@ import {
   FatalMergeToolError,
   ForbiddenPullRequestFilesFatalError,
   MergeConflictsFatalError,
+  MismatchedPullRequestBaseFatalError,
   MismatchedPullRequestHeadShaFatalError,
   MismatchedTargetBranchFatalError,
   UnsatisfiedBaseShaFatalError,
@@ -108,10 +109,14 @@ export abstract class MergeStrategy {
   }
 
   /**
-   * Validates that the GitHub base branch is among the determined target branches and that no
-   * commit in the pull request touches paths under `node_modules/`.
+   * Validates that the GitHub base branch is among the determined target branches, that the
+   * derived base commit matches the merge base with the target branch, and that no commit in
+   * the pull request touches paths under `node_modules/`.
    */
-  protected assertTargetBranchAndCommitRange(pullRequest: PullRequest): void {
+  protected assertTargetBranchAndCommitRange(
+    pullRequest: PullRequest,
+    options: {requireMergeBase?: boolean} = {},
+  ): void {
     const {githubTargetBranch, targetBranches, baseSha, revisionRange} = pullRequest;
     // If the pull request does not have its base branch set to any determined target
     // branch, we cannot merge using the API.
@@ -124,16 +129,34 @@ export abstract class MergeStrategy {
     const localTargetBranch = this.getLocalTargetBranchName(githubTargetBranch);
     const mergeBaseResult = this.git.runGraceful([
       'merge-base',
+      '--all',
       localTargetBranch,
       TEMP_PR_HEAD_BRANCH,
     ]);
-    const mergeBaseSha = mergeBaseResult.status === 0 ? mergeBaseResult.stdout.trim() : null;
+    const mergeBases =
+      mergeBaseResult.status === 0
+        ? mergeBaseResult.stdout
+            .trim()
+            .split(/\r?\n/)
+            .map((line) => line.trim())
+            .filter(Boolean)
+        : [];
+    const mergeBaseSha = mergeBases.length === 1 ? mergeBases[0] : null;
+
+    if (mergeBases.length > 1) {
+      throw new MismatchedPullRequestBaseFatalError(baseSha, null, githubTargetBranch);
+    }
+
+    if (mergeBaseSha !== null) {
+      if (mergeBaseSha !== baseSha) {
+        throw new MismatchedPullRequestBaseFatalError(baseSha, mergeBaseSha, githubTargetBranch);
+      }
+    } else if (options.requireMergeBase || !this.git.isShallowRepo()) {
+      throw new MismatchedPullRequestBaseFatalError(baseSha, null, githubTargetBranch);
+    }
 
     try {
       assertNoNodeModulesInCommitRange(this.git, revisionRange);
-      if (mergeBaseSha && mergeBaseSha !== baseSha) {
-        assertNoNodeModulesInCommitRange(this.git, `${mergeBaseSha}..${TEMP_PR_HEAD_BRANCH}`);
-      }
     } catch (e) {
       if (e instanceof ForbiddenPullRequestPathsError) {
         throw new ForbiddenPullRequestFilesFatalError(e.forbiddenPaths);
