@@ -360,8 +360,8 @@ importers:
         specifier: ^5.2.0
         version: 5.5.4(graphql@16.15.0)(supports-color@11.0.0)
       '@as-integrations/express4':
-        specifier: ^1.1.2
-        version: 1.1.2(@apollo/server@5.5.4(graphql@16.15.0)(supports-color@11.0.0))(express@4.22.3(supports-color@11.0.0))
+        specifier: ^2.0.0
+        version: 2.0.0(@apollo/server@5.5.4(graphql@16.15.0)(supports-color@11.0.0))(express@4.22.3(supports-color@11.0.0))
       '@octokit/auth-app':
         specifier: 8.3.1
         version: 8.3.1
@@ -382,7 +382,7 @@ importers:
         version: 14.6.0(@firebase/app-compat@0.5.24)(@firebase/app@0.16.8)(supports-color@11.0.0)
       firebase-functions:
         specifier: 7.4.0
-        version: 7.4.0(@apollo/server@5.5.4(graphql@16.15.0)(supports-color@11.0.0))(@as-integrations/express4@1.1.2(@apollo/server@5.5.4(graphql@16.15.0)(supports-color@11.0.0))(express@4.22.3(supports-color@11.0.0)))(firebase-admin@14.6.0(@firebase/app-compat@0.5.24)(@firebase/app@0.16.8)(supports-color@11.0.0))(graphql@16.15.0)(supports-color@11.0.0)
+        version: 7.4.0(@apollo/server@5.5.4(graphql@16.15.0)(supports-color@11.0.0))(@as-integrations/express4@2.0.0(@apollo/server@5.5.4(graphql@16.15.0)(supports-color@11.0.0))(express@4.22.3(supports-color@11.0.0)))(firebase-admin@14.6.0(@firebase/app-compat@0.5.24)(@firebase/app@0.16.8)(supports-color@11.0.0))(graphql@16.15.0)(supports-color@11.0.0)
       firebase-tools:
         specifier: 15.39.0
         version: 15.39.0(@types/node@24.19.5)(bare-buffer@3.7.4)(bufferutil@4.2.0)(encoding@0.1.14)(supports-color@11.0.0)(utf-8-validate@6.1.0)
@@ -1072,11 +1072,11 @@ packages:
     resolution: {integrity: sha512-aaxeavfJ+RHboh7c2ofO5HHtQobGX4AgUujXP4CXpREHp9fQ9jPi6K9T1jrAKe7HIipoP0OJ1gd6JamSkFIpvA==}
     engines: {node: '>=16'}
 
-  '@as-integrations/express4@1.1.2':
-    resolution: {integrity: sha512-PGeMcwoOKdYnZ4LtsmM7aLNoel3tbK8wKnfyahdRau1qb7wLbuaXB35zg3w34Ov4bm3WJtO3yzd8Bw5jVE+aIQ==}
-    engines: {node: '>=20'}
+  '@as-integrations/express4@2.0.0':
+    resolution: {integrity: sha512-JVInyUxAr9SRsqHcFy1yneg0sXrujXP3qffza4XAu27XCVntALLF9Lwe8WBDZUKD4ziB/knayopnc0bNtBjX7A==}
+    engines: {node: '>=22.18'}
     peerDependencies:
-      '@apollo/server': ^4.0.0 || ^5.0.0
+      '@apollo/server': ^6.0.0
       express: ^4.0.0
 
   '@babel/code-frame@7.29.17':
@@ -6498,7 +6498,7 @@ snapshots:
 
   '@apollo/utils.withrequired@3.0.0': {}
 
-  '@as-integrations/express4@1.1.2(@apollo/server@5.5.4(graphql@16.15.0)(supports-color@11.0.0))(express@4.22.3(supports-color@11.0.0))':
+  '@as-integrations/express4@2.0.0(@apollo/server@5.5.4(graphql@16.15.0)(supports-color@11.0.0))(express@4.22.3(supports-color@11.0.0))':
     dependencies:
       '@apollo/server': 5.5.4(graphql@16.15.0)(supports-color@11.0.0)
       express: 4.22.3(supports-color@11.0.0)
@@ -9709,7 +9709,7 @@ snapshots:
       - '@firebase/app-compat'
       - supports-color
 
-  firebase-functions@7.4.0(@apollo/server@5.5.4(graphql@16.15.0)(supports-color@11.0.0))(@as-integrations/express4@1.1.2(@apollo/server@5.5.4(graphql@16.15.0)(supports-color@11.0.0))(express@4.22.3(supports-color@11.0.0)))(firebase-admin@14.6.0(@firebase/app-compat@0.5.24)(@firebase/app@0.16.8)(supports-color@11.0.0))(graphql@16.15.0)(supports-color@11.0.0):
+  firebase-functions@7.4.0(@apollo/server@5.5.4(graphql@16.15.0)(supports-color@11.0.0))(@as-integrations/express4@2.0.0(@apollo/server@5.5.4(graphql@16.15.0)(supports-color@11.0.0))(express@4.22.3(supports-color@11.0.0)))(firebase-admin@14.6.0(@firebase/app-compat@0.5.24)(@firebase/app@0.16.8)(supports-color@11.0.0))(graphql@16.15.0)(supports-color@11.0.0):
     dependencies:
       '@types/cors': 2.8.19
       '@types/express': 5.0.6
@@ -9719,7 +9719,7 @@ snapshots:
       protobufjs: 7.6.6
     optionalDependencies:
       '@apollo/server': 5.5.4(graphql@16.15.0)(supports-color@11.0.0)
-      '@as-integrations/express4': 1.1.2(@apollo/server@5.5.4(graphql@16.15.0)(supports-color@11.0.0))(express@4.22.3(supports-color@11.0.0))
+      '@as-integrations/express4': 2.0.0(@apollo/server@5.5.4(graphql@16.15.0)(supports-color@11.0.0))(express@4.22.3(supports-color@11.0.0))
       graphql: 16.15.0
     transitivePeerDependencies:
       - supports-color
