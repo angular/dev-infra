@@ -229,8 +229,8 @@ importers:
         specifier: 24.19.5
         version: 24.19.5
       chromedriver:
-        specifier: ^158.0.0
-        version: 158.0.2(debug@4.4.3(supports-color@8.1.1))(supports-color@8.1.1)
+        specifier: ^159.0.0
+        version: 159.0.0(debug@4.4.3(supports-color@8.1.1))(supports-color@8.1.1)
       jasmine-core:
         specifier: 6.3.0
         version: 6.3.0
@@ -1636,8 +1636,8 @@ packages:
     resolution: {integrity: sha512-DdCUGv60+pqzfkIoaZhg1n+tbyRB7BpSoBgcTX0d+rIVjrOqOC0VjBjkqMN207DzuCyzSpKOS4rqNCTS7VMCpA==}
     engines: {node: '>= 20.19.0'}
 
-  chromedriver@158.0.2:
-    resolution: {integrity: sha512-6pcV2CWytCkh65zCe+v6fATrS5OoGHoYAh1CsRvxdrHp9TqxYkSgoBPPzUGMTkXTJlL6iscmr7G+NR+gmXvFWg==}
+  chromedriver@159.0.0:
+    resolution: {integrity: sha512-IJzc6RSTWD3aHwrA13dIPuaXoHvdFGtDeq2/e6mKoBZ769eaCx9PMi7gYpuiTwlnPWAL+RiGvV5lv+jilIVy9w==}
     engines: {node: '>=22'}
     hasBin: true
 
@@ -4271,7 +4271,7 @@ snapshots:
     dependencies:
       readdirp: 5.1.1
 
-  chromedriver@158.0.2(debug@4.4.3(supports-color@8.1.1))(supports-color@8.1.1):
+  chromedriver@159.0.0(debug@4.4.3(supports-color@8.1.1))(supports-color@8.1.1):
     dependencies:
       '@testim/chrome-version': 1.1.4
       adm-zip: 0.6.1
