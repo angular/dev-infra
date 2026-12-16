@@ -1,5 +1,6 @@
 load("@bazel_lib//lib:diff_test.bzl", "diff_test")
-load("//src:index.bzl", "sass_binary", "sass_library")
+load("//src:index.bzl", "sass_binary", "sass_bundle", "sass_library")
+load(":bundle_test.bzl", "bundle_golden_test")
 
 sass_library(
     name = "b",
@@ -33,6 +34,56 @@ sass_binary(
     src = "output_config.scss",
     output_dir = "custom_dir",
     output_name = "custom.css",
+)
+
+sass_bundle(
+    name = "bundle_maps",
+    srcs = [
+        "expanded.scss",
+        "no_sourcemap.scss",
+    ],
+    output_dir = "bundle_maps",
+)
+
+sass_bundle(
+    name = "bundle_no_maps",
+    srcs = [
+        "expanded.scss",
+        "no_sourcemap.scss",
+    ],
+    output_dir = "bundle_no_maps",
+    sourcemap = False,
+)
+
+genrule(
+    name = "generated_mapped_input",
+    srcs = ["mapped_input.scss"],
+    outs = ["generated.scss"],
+    cmd = "cp $(location mapped_input.scss) $@",
+)
+
+sass_bundle(
+    name = "bundle_generated_mapped",
+    srcs = [
+        "expanded.scss",
+        "generated.scss",
+    ],
+    module_mappings = {"@angular/cdk": "mappings/cdk"},
+    output_dir = "bundle_generated_mapped",
+    deps = ["//test/mappings/cdk"],
+)
+
+bundle_golden_test(
+    name = "bundle_golden_test",
+    data = [
+        "expanded_golden.css",
+        "expanded_no_map_golden.css",
+        "generated_golden.css",
+        "no_sourcemap_golden.css",
+        ":bundle_generated_mapped",
+        ":bundle_maps",
+        ":bundle_no_maps",
+    ],
 )
 
 diff_test(
