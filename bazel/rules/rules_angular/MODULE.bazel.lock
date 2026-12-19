@@ -424,16 +424,16 @@
     },
     "@@rules_browsers+//browsers:extensions.bzl%browsers": {
       "general": {
-        "bzlTransitiveDigest": "ooTtUKHudHyig8Hofe9puOuuxoqH68ihFPO8FB83JK8=",
+        "bzlTransitiveDigest": "D4cSZT/y0cJeJVC/g0+B36htfAtzTDLawhfsBiPMzAY=",
         "usagesDigest": "FmXYJVoVJlnfUU8x8gObSvu4qWcco/9Faw61aC/wBF0=",
         "recordedInputs": [],
         "generatedRepoSpecs": {
           "rules_browsers_chrome_linux": {
             "repoRuleId": "@@rules_browsers+//browsers/private:browser_repo.bzl%browser_repo",
             "attributes": {
-              "sha256": "cdd94a38182eb0eb06cbf09d56c17da202a3bd14eb63c490557fde15c673ce93",
+              "sha256": "62b714f39bf03abbad598e419614d5b319b7e56964e74f64bcc4a7050472cb6e",
               "urls": [
-                "https://storage.googleapis.com/chrome-for-testing-public/161.0.8218.0/linux64/chrome-headless-shell-linux64.zip"
+                "https://storage.googleapis.com/chrome-for-testing-public/162.0.8226.0/linux64/chrome-headless-shell-linux64.zip"
               ],
               "named_files": {
                 "CHROME-HEADLESS-SHELL": "chrome-headless-shell-linux64/chrome-headless-shell"
@@ -449,9 +449,9 @@
           "rules_browsers_chrome_mac": {
             "repoRuleId": "@@rules_browsers+//browsers/private:browser_repo.bzl%browser_repo",
             "attributes": {
-              "sha256": "00844f8fe0ecc6449f9df1bf1bcf1aafd434ea1876658d676ba477eb5e6d9a8f",
+              "sha256": "067c1503e2856edec61bd1bfc281d8ecf94ac3d8bf66e1c22357d9ed7b60dc51",
               "urls": [
-                "https://storage.googleapis.com/chrome-for-testing-public/161.0.8218.0/mac-x64/chrome-headless-shell-mac-x64.zip"
+                "https://storage.googleapis.com/chrome-for-testing-public/162.0.8226.0/mac-x64/chrome-headless-shell-mac-x64.zip"
               ],
               "named_files": {
                 "CHROME-HEADLESS-SHELL": "chrome-headless-shell-mac-x64/chrome-headless-shell"
@@ -467,9 +467,9 @@
           "rules_browsers_chrome_mac_arm": {
             "repoRuleId": "@@rules_browsers+//browsers/private:browser_repo.bzl%browser_repo",
             "attributes": {
-              "sha256": "77af37826a3ef5293cc9919114f9ed262659886d5829285edf536dcc665d88d6",
+              "sha256": "164046a3057d0bc40a30b1fbd2f6938d0695fece0ae0419c32ccad271e5689d8",
               "urls": [
-                "https://storage.googleapis.com/chrome-for-testing-public/161.0.8218.0/mac-arm64/chrome-headless-shell-mac-arm64.zip"
+                "https://storage.googleapis.com/chrome-for-testing-public/162.0.8226.0/mac-arm64/chrome-headless-shell-mac-arm64.zip"
               ],
               "named_files": {
                 "CHROME-HEADLESS-SHELL": "chrome-headless-shell-mac-arm64/chrome-headless-shell"
@@ -485,9 +485,9 @@
           "rules_browsers_chrome_win64": {
             "repoRuleId": "@@rules_browsers+//browsers/private:browser_repo.bzl%browser_repo",
             "attributes": {
-              "sha256": "c81f9cc024dfeb942c636f58e22f7c40a7943b853a77d1efdfa7201f0ec4b631",
+              "sha256": "34359897a4247f8ec9267355bda7b3fd000ec19b2f9916ed9b29760de9e64796",
               "urls": [
-                "https://storage.googleapis.com/chrome-for-testing-public/161.0.8218.0/win64/chrome-headless-shell-win64.zip"
+                "https://storage.googleapis.com/chrome-for-testing-public/162.0.8226.0/win64/chrome-headless-shell-win64.zip"
               ],
               "named_files": {
                 "CHROME-HEADLESS-SHELL": "chrome-headless-shell-win64/chrome-headless-shell.exe"
@@ -503,9 +503,9 @@
           "rules_browsers_chromedriver_linux": {
             "repoRuleId": "@@rules_browsers+//browsers/private:browser_repo.bzl%browser_repo",
             "attributes": {
-              "sha256": "783191d540f836ff876621d4f04af508fc1aa7cf2fb7849afc12495542dde6a3",
+              "sha256": "bfc39f3289cff876f54fb0b8b61b4a1583c1bb02257379309d387e3fb044eabf",
               "urls": [
-                "https://storage.googleapis.com/chrome-for-testing-public/161.0.8218.0/linux64/chromedriver-linux64.zip"
+                "https://storage.googleapis.com/chrome-for-testing-public/162.0.8226.0/linux64/chromedriver-linux64.zip"
               ],
               "named_files": {
                 "CHROMEDRIVER": "chromedriver-linux64/chromedriver"
@@ -519,9 +519,9 @@
           "rules_browsers_chromedriver_mac": {
             "repoRuleId": "@@rules_browsers+//browsers/private:browser_repo.bzl%browser_repo",
             "attributes": {
-              "sha256": "475063815fcb092faeaa30bd2fd08e59aabf752e046c1310092b3e75a3cc717f",
+              "sha256": "bd50ea18291de3cad8fb932c30b6b5f9a58d625c3ca83aaa119ad5f727549047",
               "urls": [
-                "https://storage.googleapis.com/chrome-for-testing-public/161.0.8218.0/mac-x64/chromedriver-mac-x64.zip"
+                "https://storage.googleapis.com/chrome-for-testing-public/162.0.8226.0/mac-x64/chromedriver-mac-x64.zip"
               ],
               "named_files": {
                 "CHROMEDRIVER": "chromedriver-mac-x64/chromedriver"
@@ -535,9 +535,9 @@
           "rules_browsers_chromedriver_mac_arm": {
             "repoRuleId": "@@rules_browsers+//browsers/private:browser_repo.bzl%browser_repo",
             "attributes": {
-              "sha256": "2c77022bb93d7ca5be832a6c71089b78babaeb687f79b52257448b8d0aeb78c3",
+              "sha256": "9e91374596db84e48bac1457edf342c87a01129444180715d740af7540cfe756",
               "urls": [
-                "https://storage.googleapis.com/chrome-for-testing-public/161.0.8218.0/mac-arm64/chromedriver-mac-arm64.zip"
+                "https://storage.googleapis.com/chrome-for-testing-public/162.0.8226.0/mac-arm64/chromedriver-mac-arm64.zip"
               ],
               "named_files": {
                 "CHROMEDRIVER": "chromedriver-mac-arm64/chromedriver"
@@ -551,9 +551,9 @@
           "rules_browsers_chromedriver_win64": {
             "repoRuleId": "@@rules_browsers+//browsers/private:browser_repo.bzl%browser_repo",
             "attributes": {
-              "sha256": "155b97b0a3af6375dd3fbb09475f9340be606c40e3e592a316e735788171940c",
+              "sha256": "5310eae9b4419dbcd6019a5784da76624bf88b95d60223a0d1095a4b38b0cefb",
               "urls": [
-                "https://storage.googleapis.com/chrome-for-testing-public/161.0.8218.0/win64/chromedriver-win64.zip"
+                "https://storage.googleapis.com/chrome-for-testing-public/162.0.8226.0/win64/chromedriver-win64.zip"
               ],
               "named_files": {
                 "CHROMEDRIVER": "chromedriver-win64/chromedriver.exe"
