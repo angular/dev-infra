@@ -100,10 +100,10 @@ export class GithubApiMergeStrategy extends AutosquashMergeStrategy {
         mergeOptions.merge_method = 'squash';
 
         // The first commit is the correct one, whatever follows are fixups.
-        const [title, message = ''] = commits[0].message.split(COMMIT_HEADER_SEPARATOR);
+        const [title, ...message] = commits[0].message.split(COMMIT_HEADER_SEPARATOR);
 
         mergeOptions.commit_title = title;
-        mergeOptions.commit_message = message;
+        mergeOptions.commit_message = message.join(COMMIT_HEADER_SEPARATOR);
 
         // If the PR has only one normal commit and more than one squash commit, the PR is
         // squashed and the user is prompted to edit the commit message.
