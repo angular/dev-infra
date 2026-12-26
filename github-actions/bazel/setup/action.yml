@@ -12,13 +12,27 @@ inputs:
 runs:
   using: composite
   steps:
+    # The inputs of `actions/cache` are evaluated again in its post step. Compute the hashes once
+    # up front, so that `node_modules` and build outputs are not searched at the end of the job.
+    - name: Compute hashes for the cache keys
+      id: hashes
+      run: |
+        echo "bazel-version=$BAZEL_VERSION_HASH" >> "$GITHUB_OUTPUT"
+        echo "workspace=$WORKSPACE_HASH" >> "$GITHUB_OUTPUT"
+        echo "module-lock=$MODULE_LOCK_HASH" >> "$GITHUB_OUTPUT"
+      env:
+        BAZEL_VERSION_HASH: ${{ hashFiles('**/.bazelversion') }}
+        WORKSPACE_HASH: ${{ hashFiles('**/WORKSPACE') }}
+        MODULE_LOCK_HASH: ${{ hashFiles('**/MODULE.bazel.lock') }}
+      shell: bash
+
     - name: Configure action caching for bazel version downloaded by bazelisk
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: |
           ~/.cache/bazelisk
           ~/AppData/Local/bazelisk
-        key: bazel-version-${{ runner.os }}-${{ hashFiles('**/.bazelversion') }}
+        key: bazel-version-${{ runner.os }}-${{ steps.hashes.outputs.bazel-version }}
 
     - name: Setup CI bazelrc config
       run: node $GITHUB_ACTION_PATH/setup-ci-bazelrc.mjs
@@ -32,6 +46,6 @@ runs:
         # Note: Bazel repository cache is located in system locations and cannot use
         # a shared cache between different runner operating systems.
         path: '~/.cache/bazel_repo_cache'
-        key: bazel-cache-${{ runner.os }}-${{ hashFiles('**/WORKSPACE') }}-${{ hashFiles('**/MODULE.bazel.lock') }}
+        key: bazel-cache-${{ runner.os }}-${{ steps.hashes.outputs.workspace }}-${{ steps.hashes.outputs.module-lock }}
         restore-keys: |
           bazel-cache-${{ runner.os }}-
