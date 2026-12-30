@@ -14,6 +14,7 @@ import {Prompt} from '../../utils/prompt.js';
 import {fetchPullRequestFromGithub} from '../common/fetch-pull-request.js';
 import {
   assertNoNodeModulesInCommitRange,
+  assertNoNodeModulesInTree,
   MismatchedFetchedHeadShaError,
 } from '../common/validation/assert-safe-pr-files.js';
 
@@ -90,6 +91,8 @@ export async function rebasePr(prNumber: number, interactive: boolean = false): 
 
     const commonAncestorSha = git.run(['merge-base', fetchedHeadSha, 'FETCH_HEAD']).stdout.trim();
     assertNoNodeModulesInCommitRange(git, `${commonAncestorSha}..${fetchedHeadSha}`);
+    // The range check cannot see `node_modules/` inherited from an ancestor of the merge-base.
+    assertNoNodeModulesInTree(git, fetchedHeadSha);
 
     Log.info(`Checking out PR #${prNumber} from ${fullHeadRef}`);
     git.run(['checkout', '-q', '--detach', fetchedHeadSha]);

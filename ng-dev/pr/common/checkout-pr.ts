@@ -13,6 +13,7 @@ import {addTokenToGitHttpsUrl} from '../../utils/git/github-urls.js';
 import {getPr} from '../../utils/github.js';
 import {
   assertNoNodeModulesInCommitRange,
+  assertNoNodeModulesInTree,
   ensureBaseCommitExistsLocally,
   MismatchedFetchedHeadShaError,
 } from './validation/assert-safe-pr-files.js';
@@ -124,6 +125,8 @@ export async function checkOutPullRequestLocally(
     }
     ensureBaseCommitExistsLocally(git, pr.baseRefOid, baseRefUrl, pr.baseRef.name);
     assertNoNodeModulesInCommitRange(git, `${pr.baseRefOid}..${pr.headRefOid}`);
+    // The range check cannot see `node_modules/` inherited from an ancestor of the base tip.
+    assertNoNodeModulesInTree(git, pr.headRefOid);
     git.run(['checkout', '--detach', pr.headRefOid]);
   } catch (e) {
     git.checkout(previousBranchOrRevision, true);

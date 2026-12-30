@@ -17,6 +17,7 @@ import {
 } from '../common/fetch-pull-request.js';
 import {
   assertNoNodeModulesInCommitRange,
+  assertNoNodeModulesInTree,
   ForbiddenPullRequestPathsError,
   MismatchedFetchedHeadShaError,
 } from '../common/validation/assert-safe-pr-files.js';
@@ -117,6 +118,8 @@ export async function discoverNewConflictsForPr(newPrNumber: number, updatedAfte
 
     try {
       assertNoNodeModulesInCommitRange(git, `${requestedMergeBase}..${requestedPrHeadSha}`);
+      // Also reject `node_modules/` inherited from an ancestor of the merge-base.
+      assertNoNodeModulesInTree(git, requestedPrHeadSha);
     } catch (err) {
       if (err instanceof ForbiddenPullRequestPathsError) {
         Log.error(err.message);
@@ -169,6 +172,7 @@ export async function discoverNewConflictsForPr(newPrNumber: number, updatedAfte
 
       try {
         assertNoNodeModulesInCommitRange(git, `${candidateMergeBase}..${candidateHeadSha}`);
+        assertNoNodeModulesInTree(git, candidateHeadSha);
       } catch (err) {
         if (err instanceof ForbiddenPullRequestPathsError) {
           Log.warn(`Skipping PR #${pr.number}: ${err.message}`);
