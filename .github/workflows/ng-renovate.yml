@@ -36,7 +36,7 @@ jobs:
         working-directory: ./.github/ng-renovate
       - name: Setup Dart
         if: matrix.REPOSITORY == 'angular/dev-infra' # Dart is only needed for rules_sass which is in dev-infra.
-        uses: dart-lang/setup-dart@2286a0c042b44434fe26d292bbce8d34f7ec662b # v1
+        uses: dart-lang/setup-dart@cee4e449d4fea02e63936d7de06aebedcd436e91 # v1
       - run: pnpm exec renovate
         working-directory: ./.github/ng-renovate
         env:
